@@ -4,6 +4,8 @@
 #include "config.h"
 #include "core/sensor_manager.h"
 #include "display/lcd_manager.h"
+#include "comm/wifi_link.h"
+#include "modules/buzzer_module.h"
 #include "modules/dht22_module.h"
 #include "modules/ds18b20_module.h"
 #include "modules/ph_module.h"
@@ -43,6 +45,7 @@ constexpr RelayModule::ChannelConfig RELAY_CHANNELS[RelayModule::CHANNEL_COUNT] 
     {PIN_RELAY_4, RELAY_NAME_4},
 };
 RelayModule relayModule(RELAY_CHANNELS, RELAY_ACTIVE_LOW);
+BuzzerModule buzzerModule(PIN_BUZZER);
 
 LcdManager lcdManager(
     PIN_I2C_SDA,
@@ -53,13 +56,17 @@ LcdManager lcdManager(
     LCD_I2C_ADDR_FALLBACK,
     LCD_ROTATE_INTERVAL_MS);
 
+WifiLink wifiLink(WIFI_TCP_PORT, WIFI_MDNS_HOST, WIFI_RECONNECT_INTERVAL_MS);
+
 SerialBridge serialBridge(
     sensorManager,
     relayModule,
     phModule,
     tdsModule,
     ultrasonicModule,
+    buzzerModule,
     lcdManager,
+    wifiLink,
     TELEMETRY_INTERVAL_MS,
     SERVER_LINK_TIMEOUT_MS);
 
@@ -67,7 +74,8 @@ void setup() {
     Serial.begin(SERIAL_BAUD);
     delay(200);
 
-    // 1. Inisialisasi LCD 1602 I2C
+    // 1. Inisialisasi Buzzer & LCD 1602 I2C
+    buzzerModule.begin();
     lcdManager.begin();
     lcdManager.showLines("Hidroponik ESP32", "Mode USB Serial");
 
@@ -80,12 +88,17 @@ void setup() {
     sensorManager.registerModule(&relayModule);
     sensorManager.beginAll();
 
-    // 3. Mulai protokol komunikasi NDJSON ke server Linux via USB Serial
+    // 3. Mulai WiFi Station + TCP server (jika kredensial tersimpan di NVS)
+    wifiLink.begin();
+
+    // 4. Mulai protokol komunikasi NDJSON ke server Linux (USB Serial & WiFi TCP)
     serialBridge.begin();
-    lcdManager.showTemporaryMessage("Hidroponik v0.7", "USB Serial Siap", 2500);
+    buzzerModule.playBoot();
+    lcdManager.showTemporaryMessage("Hidroponik v0.9", "USB + WiFi Siap", 2500);
 }
 
 void loop() {
+    buzzerModule.update();
     sensorManager.updateAll();
     lcdManager.updateAutoBacklight(ultrasonicModule.isObjectDetected(), ULTRASONIC_PRESENCE_HOLD_MS);
     serialBridge.loop();

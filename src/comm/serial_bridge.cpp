@@ -13,7 +13,9 @@ SerialBridge::SerialBridge(SensorManager& sensors,
                            PhModule& ph,
                            TdsModule& tds,
                            UltrasonicModule& ultrasonic,
+                           BuzzerModule& buzzer,
                            LcdManager& lcd,
+                           WifiLink& wifi,
                            unsigned long telemetryIntervalMs,
                            unsigned long linkTimeoutMs)
     : sensors_(sensors),
@@ -21,23 +23,34 @@ SerialBridge::SerialBridge(SensorManager& sensors,
       ph_(ph),
       tds_(tds),
       ultrasonic_(ultrasonic),
+      buzzer_(buzzer),
       lcd_(lcd),
+      wifi_(wifi),
       telemetryIntervalMs_(telemetryIntervalMs),
       linkTimeoutMs_(linkTimeoutMs) {
     rxBuffer_.reserve(256);
 }
 
-void SerialBridge::emitJson(const JsonDocument& doc) const {
-    serializeJson(doc, Serial);
-    Serial.println();
+void SerialBridge::emitJson(const JsonDocument& doc, Channel target) const {
+    String payload;
+    serializeJson(doc, payload);
+    if (target != Channel::Wifi) {
+        Serial.println(payload);
+    }
+    if (target != Channel::Usb) {
+        wifi_.sendLine(payload);
+    }
 }
 
 void SerialBridge::fillTelemetryFields(JsonDocument& doc) const {
     doc["device"] = DEVICE_NAME;
     doc["firmware"] = FIRMWARE_VERSION;
-    doc["mode"] = "usb_serial";
+    doc["mode"] = wifi_.hasClient() ? "usb_wifi" : "usb_serial";
     doc["uptime_sec"] = millis() / 1000UL;
     doc["free_heap"] = ESP.getFreeHeap();
+
+    JsonObject wifiObj = doc["wifi"].to<JsonObject>();
+    wifi_.appendToJson(wifiObj);
 
     JsonObject lcdObj = doc["lcd"].to<JsonObject>();
     lcdObj["detected"] = lcd_.isDetected();
@@ -60,6 +73,10 @@ void SerialBridge::fillTelemetryFields(JsonDocument& doc) const {
     }
     pageLabels.add("status_usb");
 
+    JsonObject buzzerObj = doc["buzzer"].to<JsonObject>();
+    buzzerObj["pin"] = buzzer_.getPin();
+    buzzerObj["muted"] = buzzer_.isMuted();
+
     doc["module_count"] = sensors_.getCount();
     JsonArray modules = doc["modules"].to<JsonArray>();
     sensors_.appendToJson(modules);
@@ -71,22 +88,38 @@ void SerialBridge::begin() {
     doc["device"] = DEVICE_NAME;
     doc["firmware"] = FIRMWARE_VERSION;
     doc["baud"] = SERIAL_BAUD;
+    JsonObject wifiObj = doc["wifi"].to<JsonObject>();
+    wifi_.appendToJson(wifiObj);
+    JsonObject buzzerObj = doc["buzzer"].to<JsonObject>();
+    buzzerObj["pin"] = buzzer_.getPin();
+    buzzerObj["muted"] = buzzer_.isMuted();
+
     doc["module_count"] = sensors_.getCount();
-    emitJson(doc);
+    emitJson(doc, Channel::Both);
 
     sendTelemetry();
 }
 
-void SerialBridge::sendTelemetry() {
-    lastTelemetryMs_ = millis();
+void SerialBridge::sendTelemetryTo(Channel target) {
     JsonDocument doc;
     doc["event"] = "telemetry";
     fillTelemetryFields(doc);
-    emitJson(doc);
+    emitJson(doc, target);
+}
+
+void SerialBridge::sendTelemetry() {
+    lastTelemetryMs_ = millis();
+    sendTelemetryTo(Channel::Both);
 }
 
 void SerialBridge::loop() {
+    wifi_.loop();
     readIncomingSerial();
+    readIncomingWifi();
+
+    if (wifi_.consumeJustConnected()) {
+        sendTelemetryTo(Channel::Wifi);
+    }
 
     unsigned long now = millis();
     if (now - lastTelemetryMs_ >= telemetryIntervalMs_) {
@@ -101,19 +134,22 @@ void SerialBridge::loop() {
 }
 
 bool SerialBridge::isServerLinked() const {
-    if (!hasReceivedCommand_) {
-        return false;
-    }
-    return (millis() - lastRxMs_) <= linkTimeoutMs_;
+    unsigned long now = millis();
+    bool usbLinked = hasUsbRx_ && (now - lastUsbRxMs_) <= linkTimeoutMs_;
+    bool wifiLinked = hasWifiRx_ && (now - lastWifiRxMs_) <= linkTimeoutMs_;
+    return usbLinked || wifiLinked;
 }
 
 void SerialBridge::formatLcdLinkStatus(String& line1, String& line2) const {
-    if (isServerLinked()) {
+    if (wifi_.isWifiConnected()) {
+        line1 = isServerLinked() ? "Link: Server OK" : "WiFi Terhubung";
+        line2 = wifi_.getIp();
+    } else if (isServerLinked()) {
         line1 = "USB: Terhubung";
         line2 = "Server Linux OK";
     } else {
-        line1 = "USB: Siap Kirim";
-        line2 = "115200 bps JSON";
+        line1 = "USB/WiFi Siap";
+        line2 = "115200 / :8888";
     }
 }
 
@@ -128,7 +164,7 @@ void SerialBridge::readIncomingSerial() {
             rxBuffer_ = "";
             line.trim();
             if (line.length() > 0) {
-                processLine(line);
+                processLine(line, Channel::Usb);
             }
         } else {
             if (rxBuffer_.length() < MAX_RX_LINE_LEN) {
@@ -138,9 +174,22 @@ void SerialBridge::readIncomingSerial() {
     }
 }
 
-void SerialBridge::processLine(const String& line) {
-    hasReceivedCommand_ = true;
-    lastRxMs_ = millis();
+void SerialBridge::readIncomingWifi() {
+    String line;
+    while (wifi_.readLine(line)) {
+        processLine(line, Channel::Wifi);
+    }
+}
+
+void SerialBridge::processLine(const String& line, Channel replyCh) {
+    unsigned long now = millis();
+    if (replyCh == Channel::Usb) {
+        hasUsbRx_ = true;
+        lastUsbRxMs_ = now;
+    } else if (replyCh == Channel::Wifi) {
+        hasWifiRx_ = true;
+        lastWifiRxMs_ = now;
+    }
 
     String reqId;
     String cmd;
@@ -154,7 +203,7 @@ void SerialBridge::processLine(const String& line) {
             outDoc["event"] = "response";
             outDoc["ok"] = false;
             outDoc["error"] = "Format JSON perintah tidak valid.";
-            emitJson(outDoc);
+            emitJson(outDoc, replyCh);
             return;
         }
         if (!inDoc["id"].isNull()) {
@@ -189,21 +238,21 @@ void SerialBridge::processLine(const String& line) {
         }
         outDoc["ok"] = false;
         outDoc["error"] = "Field 'cmd' wajib diisi.";
-        emitJson(outDoc);
+        emitJson(outDoc, replyCh);
         return;
     }
 
-    executeCommand(reqId, cmd, arg);
+    executeCommand(reqId, cmd, arg, replyCh);
 }
 
-void SerialBridge::executeCommand(const String& reqId, const String& cmd, const String& arg) {
+void SerialBridge::executeCommand(const String& reqId, const String& cmd, const String& arg, Channel replyCh) {
     JsonDocument doc;
     doc["event"] = "response";
     if (reqId.length() > 0) {
         doc["id"] = reqId;
     }
     doc["cmd"] = cmd;
-    if (arg.length() > 0) {
+    if (arg.length() > 0 && cmd != "wifi_cfg") {
         doc["arg"] = arg;
     }
 
@@ -211,15 +260,15 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         doc["ok"] = true;
         doc["message"] = "pong";
         doc["uptime_sec"] = millis() / 1000UL;
-        emitJson(doc);
+        emitJson(doc, replyCh);
         return;
     }
 
     if (cmd == "help") {
         doc["ok"] = true;
-        doc["message"] = "Daftar perintah USB Serial ESP32 Hidroponik.";
+        doc["message"] = "Daftar perintah ESP32 Hidroponik (USB Serial & WiFi TCP).";
         JsonArray list = doc["commands"].to<JsonArray>();
-        list.add("ping - Cek koneksi USB Serial dengan ESP32");
+        list.add("ping - Cek koneksi USB/WiFi dengan ESP32");
         list.add("help - Tampilkan daftar perintah");
         list.add("status - Ambil status lengkap perangkat & semua modul");
         list.add("refresh - Paksa baca ulang semua modul sensor");
@@ -230,16 +279,92 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         list.add("lcd_backlight [auto|on|off|toggle] - Atur lampu latar LCD (auto=HC-SR04 <=50cm)");
         list.add("lcd_msg <baris1|baris2> - Tampilkan pesan sementara di LCD");
         list.add("lcd_page [auto|next|<index>] - Kunci halaman LCD atau aktifkan rotasi otomatis");
+        list.add("buzzer [test|boot|1|2|3|4|all|mute|unmute] - Tes nada atau bisukan Buzzer 12mm");
+        list.add("wifi_status - Cek status koneksi WiFi & IP router ESP32");
+        list.add("wifi_scan - Pindai daftar jaringan WiFi sekitar");
+        list.add("wifi_cfg <ssid>|<password> - Simpan & sambungkan ESP32 ke WiFi router");
+        list.add("wifi_reset - Hapus konfigurasi WiFi tersimpan di NVS");
         list.add("i2c_scan - Pindai alamat perangkat pada bus I2C");
         list.add("reboot - Restart ESP32");
-        emitJson(doc);
+        emitJson(doc, replyCh);
         return;
     }
 
     if (cmd == "status") {
         doc["ok"] = true;
         fillTelemetryFields(doc);
-        emitJson(doc);
+        emitJson(doc, replyCh);
+        return;
+    }
+
+    if (cmd == "wifi_status") {
+        doc["ok"] = true;
+        JsonObject wifiObj = doc["wifi"].to<JsonObject>();
+        wifi_.appendToJson(wifiObj);
+        doc["message"] = wifi_.isWifiConnected()
+            ? String("WiFi terhubung: ") + wifi_.getIp() + " (port " + wifi_.getTcpPort() + ")"
+            : (wifi_.hasCredentials() ? "WiFi dikonfigurasi, sedang menyambung..." : "WiFi belum dikonfigurasi.");
+        emitJson(doc, replyCh);
+        return;
+    }
+
+    if (cmd == "wifi_scan") {
+        JsonArray networks = doc["networks"].to<JsonArray>();
+        int count = wifi_.scanNetworks(networks);
+        doc["ok"] = true;
+        doc["count"] = count;
+        doc["message"] = count > 0
+            ? String("Ditemukan ") + count + " jaringan WiFi."
+            : "Tidak ada jaringan WiFi terdeteksi.";
+        emitJson(doc, replyCh);
+        return;
+    }
+
+    if (cmd == "wifi_cfg") {
+        // JANGAN lowercase arg karena SSID & password bersifat case-sensitive!
+        String ssid;
+        String password;
+        int sep = arg.indexOf('|');
+        if (sep >= 0) {
+            ssid = arg.substring(0, sep);
+            password = arg.substring(sep + 1);
+        } else {
+            ssid = arg;
+            password = "";
+        }
+        ssid.trim();
+
+        if (ssid.length() == 0 || ssid.length() > 32) {
+            doc["ok"] = false;
+            doc["error"] = "Format: wifi_cfg <ssid>|<password>. SSID wajib 1-32 karakter.";
+            emitJson(doc, replyCh);
+            return;
+        }
+
+        bool ok = wifi_.setCredentials(ssid, password);
+        doc["ok"] = ok;
+        JsonObject wifiObj = doc["wifi"].to<JsonObject>();
+        wifi_.appendToJson(wifiObj);
+        if (ok) {
+            lcd_.showTemporaryMessage("WiFi Disimpan", ssid, 3000);
+            doc["message"] = String("Kredensial WiFi '") + ssid + "' disimpan ke NVS. ESP32 mulai menyambung...";
+        } else {
+            doc["error"] = "Gagal menyimpan kredensial WiFi ke NVS.";
+        }
+        emitJson(doc, replyCh);
+        sendTelemetry();
+        return;
+    }
+
+    if (cmd == "wifi_reset") {
+        wifi_.clearCredentials();
+        lcd_.showTemporaryMessage("WiFi Direset", "Mode USB Only", 3000);
+        doc["ok"] = true;
+        JsonObject wifiObj = doc["wifi"].to<JsonObject>();
+        wifi_.appendToJson(wifiObj);
+        doc["message"] = "Konfigurasi WiFi dihapus dari NVS.";
+        emitJson(doc, replyCh);
+        sendTelemetry();
         return;
     }
 
@@ -251,7 +376,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
             : "Sebagian sensor belum merespons (cek kabel atau jeda min. 2 detik DHT22).";
         JsonArray modules = doc["modules"].to<JsonArray>();
         sensors_.appendToJson(modules);
-        emitJson(doc);
+        emitJson(doc, replyCh);
         sendTelemetry();
         return;
     }
@@ -273,7 +398,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         if (target.length() == 0) {
             doc["ok"] = false;
             doc["error"] = "Format: relay <1-4|all> <on|off|toggle>. Contoh: '1 on' atau 'all off'.";
-            emitJson(doc);
+            emitJson(doc, replyCh);
             return;
         }
 
@@ -285,10 +410,15 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
             } else {
                 doc["ok"] = false;
                 doc["error"] = "Untuk target 'all', aksi harus 'on' atau 'off'.";
-                emitJson(doc);
+                emitJson(doc, replyCh);
                 return;
             }
             bool allOn = (action == "on" || action == "1" || action == "true");
+            if (allOn) {
+                buzzer_.playAllRelaysOn();
+            } else {
+                buzzer_.playAllRelaysOff();
+            }
             lcd_.showTemporaryMessage("Semua Relay", allOn ? "Status: ON" : "Status: OFF", 3000);
             doc["ok"] = true;
             doc["target"] = "all";
@@ -296,7 +426,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
             doc["message"] = allOn ? "Semua relay ON." : "Semua relay OFF.";
             JsonObject relayObj = doc["relay"].to<JsonObject>();
             relays_.toJson(relayObj);
-            emitJson(doc);
+            emitJson(doc, replyCh);
             sendTelemetry();
             return;
         }
@@ -307,11 +437,12 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
             ch > static_cast<long>(RelayModule::CHANNEL_COUNT)) {
             doc["ok"] = false;
             doc["error"] = "Channel relay tidak valid (gunakan 1-4 atau 'all').";
-            emitJson(doc);
+            emitJson(doc, replyCh);
             return;
         }
 
         size_t chNum = static_cast<size_t>(ch);
+        bool wasOn = relays_.getChannelState(chNum);
         bool ok = false;
         if (action == "on" || action == "1" || action == "true") {
             ok = relays_.setChannel(chNum, true);
@@ -322,11 +453,18 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         } else {
             doc["ok"] = false;
             doc["error"] = "Aksi relay harus 'on', 'off', atau 'toggle'.";
-            emitJson(doc);
+            emitJson(doc, replyCh);
             return;
         }
 
         bool newState = relays_.getChannelState(chNum);
+        if (ok && newState != wasOn) {
+            if (newState) {
+                buzzer_.playRelayOn(chNum);
+            } else {
+                buzzer_.playRelayOff(chNum);
+            }
+        }
         lcd_.showTemporaryMessage(
             String("R") + chNum + (newState ? " ON" : " OFF"),
             relays_.getChannelName(chNum),
@@ -338,7 +476,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         doc["on"] = newState;
         doc["message"] = String("Relay CH") + chNum + " (" + relays_.getChannelName(chNum) + ") -> " +
                          (newState ? "ON" : "OFF");
-        emitJson(doc);
+        emitJson(doc, replyCh);
         sendTelemetry();
         return;
     }
@@ -349,7 +487,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         if (mode.length() == 0) {
             doc["ok"] = false;
             doc["error"] = "Format: ph_cal <7|4|10|reset>. Celupkan probe ke larutan buffer terlebih dahulu.";
-            emitJson(doc);
+            emitJson(doc, replyCh);
             return;
         }
         if (mode == "reset") {
@@ -358,7 +496,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
             doc["message"] = "Kalibrasi pH direset ke nilai default.";
             JsonObject phObj = doc["ph"].to<JsonObject>();
             ph_.toJson(phObj);
-            emitJson(doc);
+            emitJson(doc, replyCh);
             sendTelemetry();
             return;
         }
@@ -368,7 +506,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         if (endPtr == mode.c_str() || *endPtr != '\0' || refPh < 1.0f || refPh > 13.0f) {
             doc["ok"] = false;
             doc["error"] = "Nilai buffer pH harus antara 1.0 - 13.0 (contoh: 7, 4, 10) atau 'reset'.";
-            emitJson(doc);
+            emitJson(doc, replyCh);
             return;
         }
 
@@ -380,7 +518,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
             : "Kalibrasi gagal: tegangan probe tidak wajar untuk buffer tersebut. Cek kabel/probe.";
         JsonObject phObj = doc["ph"].to<JsonObject>();
         ph_.toJson(phObj);
-        emitJson(doc);
+        emitJson(doc, replyCh);
         if (ok) {
             sendTelemetry();
         }
@@ -393,7 +531,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         if (mode.length() == 0) {
             doc["ok"] = false;
             doc["error"] = "Format: tds_cal <ppm|reset>. Contoh: 'tds_cal 1000' atau 'tds_cal reset'.";
-            emitJson(doc);
+            emitJson(doc, replyCh);
             return;
         }
         if (mode == "reset") {
@@ -403,7 +541,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
             doc["message"] = "Kalibrasi TDS direset ke default (k_factor = 1.000).";
             JsonObject tdsObj = doc["tds"].to<JsonObject>();
             tds_.toJson(tdsObj);
-            emitJson(doc);
+            emitJson(doc, replyCh);
             sendTelemetry();
             return;
         }
@@ -413,7 +551,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         if (endPtr == mode.c_str() || *endPtr != '\0' || refPpm < 50.0f || refPpm > 5000.0f) {
             doc["ok"] = false;
             doc["error"] = "Nilai larutan standar TDS harus 50 - 5000 ppm (mis. 342, 707, 1000) atau 'reset'.";
-            emitJson(doc);
+            emitJson(doc, replyCh);
             return;
         }
 
@@ -431,7 +569,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         }
         JsonObject tdsObj = doc["tds"].to<JsonObject>();
         tds_.toJson(tdsObj);
-        emitJson(doc);
+        emitJson(doc, replyCh);
         if (ok) {
             sendTelemetry();
         }
@@ -445,7 +583,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         if (mode.length() == 0) {
             doc["ok"] = false;
             doc["error"] = "Format: tank_cfg <empty_cm full_cm|empty|full|reset>.";
-            emitJson(doc);
+            emitJson(doc, replyCh);
             return;
         }
 
@@ -456,7 +594,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
             doc["message"] = "Konfigurasi tinggi tandon direset ke nilai default.";
             JsonObject modObj = doc["hcsr04"].to<JsonObject>();
             ultrasonic_.toJson(modObj);
-            emitJson(doc);
+            emitJson(doc, replyCh);
             sendTelemetry();
             return;
         }
@@ -475,7 +613,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
             }
             JsonObject modObj = doc["hcsr04"].to<JsonObject>();
             ultrasonic_.toJson(modObj);
-            emitJson(doc);
+            emitJson(doc, replyCh);
             if (ok) {
                 sendTelemetry();
             }
@@ -496,7 +634,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
             }
             JsonObject modObj = doc["hcsr04"].to<JsonObject>();
             ultrasonic_.toJson(modObj);
-            emitJson(doc);
+            emitJson(doc, replyCh);
             if (ok) {
                 sendTelemetry();
             }
@@ -511,7 +649,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         if (sp < 0) {
             doc["ok"] = false;
             doc["error"] = "Format: tank_cfg <empty_cm full_cm|empty|full|reset>. Contoh: '45 6'.";
-            emitJson(doc);
+            emitJson(doc, replyCh);
             return;
         }
         String emptyStr = cleaned.substring(0, sp);
@@ -527,7 +665,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
             end2 == fullStr.c_str() || *end2 != '\0') {
             doc["ok"] = false;
             doc["error"] = "Nilai empty_cm dan full_cm harus berupa angka (cm).";
-            emitJson(doc);
+            emitJson(doc, replyCh);
             return;
         }
 
@@ -543,7 +681,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         }
         JsonObject modObj = doc["hcsr04"].to<JsonObject>();
         ultrasonic_.toJson(modObj);
-        emitJson(doc);
+        emitJson(doc, replyCh);
         if (ok) {
             sendTelemetry();
         }
@@ -560,7 +698,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
             doc["auto_backlight"] = true;
             doc["detected"] = lcd_.isDetected();
             doc["message"] = "Backlight LCD mode AUTO (objek <=50cm=OFF, menjauh=ON).";
-            emitJson(doc);
+            emitJson(doc, replyCh);
             sendTelemetry();
             return;
         }
@@ -578,7 +716,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         } else {
             doc["ok"] = false;
             doc["error"] = "Argumen lcd_backlight harus 'auto', 'on', 'off', atau 'toggle'.";
-            emitJson(doc);
+            emitJson(doc, replyCh);
             return;
         }
         doc["ok"] = true;
@@ -586,7 +724,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         doc["auto_backlight"] = false;
         doc["detected"] = lcd_.isDetected();
         doc["message"] = state ? "Backlight LCD ON (manual)." : "Backlight LCD OFF (manual).";
-        emitJson(doc);
+        emitJson(doc, replyCh);
         sendTelemetry();
         return;
     }
@@ -595,7 +733,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         if (arg.length() == 0) {
             doc["ok"] = false;
             doc["error"] = "Argumen teks pesan LCD wajib diisi.";
-            emitJson(doc);
+            emitJson(doc, replyCh);
             return;
         }
         String line1;
@@ -616,7 +754,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         doc["message"] = lcd_.isDetected()
             ? "Pesan ditampilkan sementara di LCD."
             : "Perintah diterima, tetapi LCD tidak terdeteksi di I2C.";
-        emitJson(doc);
+        emitJson(doc, replyCh);
         return;
     }
 
@@ -631,7 +769,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
             doc["total_pages"] = totalPages;
             doc["auto_rotate"] = true;
             doc["message"] = "Rotasi tampilan LCD otomatis diaktifkan kembali.";
-            emitJson(doc);
+            emitJson(doc, replyCh);
             sendTelemetry();
             return;
         }
@@ -644,7 +782,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
             if (endPtr == mode.c_str() || *endPtr != '\0' || idx < 0) {
                 doc["ok"] = false;
                 doc["error"] = "Argumen lcd_page harus 'auto', 'next', atau angka >= 0.";
-                emitJson(doc);
+                emitJson(doc, replyCh);
                 return;
             }
             lcd_.setPage(static_cast<size_t>(idx), totalPages);
@@ -654,8 +792,93 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         doc["total_pages"] = totalPages;
         doc["auto_rotate"] = false;
         doc["message"] = String("Halaman LCD dikunci permanen di halaman ") + lcd_.getCurrentPage() + ".";
-        emitJson(doc);
+        emitJson(doc, replyCh);
         sendTelemetry();
+        return;
+    }
+
+    if (cmd == "buzzer") {
+        String mode = arg;
+        mode.toLowerCase();
+        if (mode == "mute" || mode == "off") {
+            buzzer_.setMuted(true);
+            doc["ok"] = true;
+            doc["muted"] = true;
+            doc["message"] = "Buzzer dibisukan (muted).";
+            emitJson(doc, replyCh);
+            sendTelemetry();
+            return;
+        }
+        if (mode == "unmute" || mode == "on") {
+            buzzer_.setMuted(false);
+            buzzer_.playTest();
+            doc["ok"] = true;
+            doc["muted"] = false;
+            doc["message"] = "Buzzer diaktifkan kembali.";
+            emitJson(doc, replyCh);
+            sendTelemetry();
+            return;
+        }
+        if (mode == "boot") {
+            buzzer_.playBoot();
+            doc["ok"] = true;
+            doc["muted"] = buzzer_.isMuted();
+            doc["message"] = "Memutar nada boot perangkat.";
+            emitJson(doc, replyCh);
+            return;
+        }
+        if (mode == "all" || mode == "all on") {
+            buzzer_.playAllRelaysOn();
+            doc["ok"] = true;
+            doc["muted"] = buzzer_.isMuted();
+            doc["message"] = "Memutar nada semua relay ON.";
+            emitJson(doc, replyCh);
+            return;
+        }
+        if (mode == "all off") {
+            buzzer_.playAllRelaysOff();
+            doc["ok"] = true;
+            doc["muted"] = buzzer_.isMuted();
+            doc["message"] = "Memutar nada semua relay OFF.";
+            emitJson(doc, replyCh);
+            return;
+        }
+        if (mode.length() >= 1 && mode[0] >= '1' && mode[0] <= '4') {
+            String sub = mode.substring(1);
+            sub.trim();
+            size_t ch = static_cast<size_t>(mode[0] - '0');
+            if (sub.length() == 0 || sub == "on") {
+                buzzer_.playRelayOn(ch);
+                doc["ok"] = true;
+                doc["channel"] = static_cast<unsigned>(ch);
+                doc["state"] = "on";
+                doc["muted"] = buzzer_.isMuted();
+                doc["message"] = String("Memutar nada Relay CH") + ch + " ON.";
+                emitJson(doc, replyCh);
+                return;
+            }
+            if (sub == "off") {
+                buzzer_.playRelayOff(ch);
+                doc["ok"] = true;
+                doc["channel"] = static_cast<unsigned>(ch);
+                doc["state"] = "off";
+                doc["muted"] = buzzer_.isMuted();
+                doc["message"] = String("Memutar nada Relay CH") + ch + " OFF.";
+                emitJson(doc, replyCh);
+                return;
+            }
+        }
+        if (mode.length() == 0 || mode == "test") {
+            buzzer_.playTest();
+            doc["ok"] = true;
+            doc["muted"] = buzzer_.isMuted();
+            doc["message"] = "Memutar nada tes buzzer.";
+            emitJson(doc, replyCh);
+            return;
+        }
+        doc["ok"] = false;
+        doc["error"] = "Format: buzzer [test|boot|1|2|3|4|all|mute|unmute].";
+        emitJson(doc, replyCh);
         return;
     }
 
@@ -673,7 +896,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         doc["message"] = addresses.empty()
             ? "Tidak ada perangkat I2C ditemukan."
             : "Pemindaian bus I2C selesai.";
-        emitJson(doc);
+        emitJson(doc, replyCh);
         return;
     }
 
@@ -682,11 +905,11 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         rebootAtMs_ = millis() + 300;
         doc["ok"] = true;
         doc["message"] = "ESP32 akan restart segera.";
-        emitJson(doc);
+        emitJson(doc, replyCh);
         return;
     }
 
     doc["ok"] = false;
     doc["error"] = String("Perintah tidak dikenal: '") + cmd + "'. Gunakan cmd='help'.";
-    emitJson(doc);
+    emitJson(doc, replyCh);
 }

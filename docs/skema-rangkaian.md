@@ -7,8 +7,9 @@ Diagram vektor visual tersedia di:
 - Modul 4 (Sensor Level Air Ultrasonik `HC-SR04`): [skema-hc-sr04.svg](./skema-hc-sr04.svg)
 - Modul 5 (Sensor TDS / EC `TDS Meter V1.0`): [skema-tds-v1.svg](./skema-tds-v1.svg)
 - Modul 6 (Sensor Suhu Air `DS18B20`): [skema-ds18b20.svg](./skema-ds18b20.svg)
+- Modul 7 (Buzzer 12mm 5V): [skema-buzzer.svg](./skema-buzzer.svg)
 
-## 1. Daftar Komponen (Modul 1–6)
+## 1. Daftar Komponen (Modul 1–7)
 
 | Komponen | Keterangan |
 |---|---|
@@ -18,6 +19,7 @@ Diagram vektor visual tersedia di:
 | Modul Relay 4-Channel `SRD-05VDC-SL-C` | Aktuator 4-channel (umumnya Active-LOW + optocoupler) |
 | Modul pH Meter `PH-4502C` + Probe BNC | Sensor pH air nutrisi hidroponik |
 | Sensor Ultrasonik `HC-SR04` | Sensor jarak / level air tandon nutrisi |
+| Buzzer 12mm `5V` + Transistor NPN (`2N2222`/`BC547`) + `R 1kΩ` | Indikator suara saat perangkat hidup & tiap relay aktif (nada berbeda tiap kasus) |
 | Resistor `1kΩ` + `2kΩ` *(atau `10kΩ` + `20kΩ`)* | Pembagi tegangan `5V → 3.3V` untuk `ECHO` HC-SR04 (wajib) & `PO` PH-4502C |
 | Adaptor eksternal `5V 2A` *(sangat disarankan)* | Suplai daya koil relay (`JD-VCC`) & LCD agar ESP32 tidak *brownout* |
 | Resistor `10kΩ` *(jika DHT22 4-pin)* | Pull-up antara `VCC` dan `DATA` |
@@ -94,6 +96,25 @@ Diagram vektor visual tersedia di:
 > - **Jangan pernah** menyambungkan pin `ECHO` (5V) langsung ke `GPIO17` ESP32. Pasang resistor seri **`1kΩ`** (atau `10kΩ`) dari `ECHO` ke `GPIO17`, lalu resistor **`2kΩ`** (atau `20kΩ`) dari `GPIO17` ke `GND`.
 > - **Kalibrasi Tandon:** Nilai default `empty_cm = 40.0` (jarak saat tandon kosong) dan `full_cm = 5.0` (jarak saat penuh). Sesuaikan lewat tombol **"Set Tandon Penuh" / "Set Tandon Kosong"** di dashboard web atau perintah `tank_cfg <empty_cm> <full_cm>` (disimpan permanen di NVS).
 
+### F. Buzzer 12mm 5V → ESP32 (`GPIO19`)
+
+Lihat diagram lengkap di [skema-buzzer.svg](./skema-buzzer.svg).
+
+| Opsi Rangkaian | Koneksi Pin | Keterangan |
+|---|---|---|
+| **Disarankan (Transistor NPN `2N2222`/`BC547`)** | `GPIO19` → `R 1kΩ` → **Basis (B)**; **Kolektor (C)** → Buzzer `(-)`; **Emitor (E)** → `GND`; Buzzer `(+)` → `VIN (5V)` | Suara maksimal 5V dan pin GPIO ESP32 aman dari arus lebih |
+| **Modul PCB Buzzer 3-Pin** | `VCC` → `VIN (5V)` / `3V3`, `I/O` → `GPIO19`, `GND` → `GND` | Transistor driver biasanya sudah terpasang di PCB modul |
+| **Langsung 2-Pin (Sementara)** | Buzzer `(+)` → `GPIO19` *(disarankan seri `R 100Ω`)*, Buzzer `(-)` → `GND` | Bisa langsung bunyi, namun suara lebih pelan karena suplai 3.3V |
+
+> **Pola Nada Unik (Firmware `v0.8.0`):**
+> - **Perangkat Hidup (Boot):** `C5 → E5 → G5 → C6` (4 nada naik)
+> - **Relay CH1 (Pompa Nutrisi):** ON = `A5` (1 bip tegas) | OFF = `A5 → E5` (turun pendek-panjang)
+> - **Relay CH2 (Pompa Sirkulasi):** ON = `B5 → D6` (2 bip naik) | OFF = `D6 → B5 → G5` (3 bip turun)
+> - **Relay CH3 (Grow Light):** ON = `C6 → E6 → G6` (3 bip naik) | OFF = `G6 → E6 → C6` (3 bip turun cepat)
+> - **Relay CH4 (Kipas / Exhaust):** ON = `G5 → C6 → G5` (bolak-balik) | OFF = `C6 → G5 → E5` (3 bip turun rendah)
+> - **Semua Relay:** ON = `D5 → A5 → D6 → A6` (fanfare naik) | OFF = `A6 → D6 → A5 → D5` (4 nada turun)
+> - Perintah serial: `buzzer test`, `buzzer boot`, `buzzer <1-4> [on|off]`, `buzzer all [on|off]`, `buzzer mute`, `buzzer unmute`.
+
 ---
 
 ## 3. Skema ASCII
@@ -151,6 +172,7 @@ Saat menambah modul sensor hidroponik satu per satu, gunakan tabel pin berikut a
 | `GPIO26` | **Dipakai** | Relay CH2 — Pompa Sirkulasi (`IN2`) |
 | `GPIO27` | **Dipakai** | Relay CH3 — Grow Light (`IN3`) |
 | `GPIO18` | **Dipakai** | Relay CH4 — Kipas / Exhaust (`IN4`) |
+| `GPIO19` | **Dipakai** | **Buzzer 12mm 5V** (sinyal PWM nada unik) |
 | `GPIO33` (ADC1_CH5) | **Dipakai** | Sensor **pH Air (`PH-4502C` `PO`)** |
 | `GPIO32` (ADC1_CH4) | **Dipakai** | Sensor **TDS / EC (`TDS Meter V1.0` `A`)** |
 | `GPIO5` | **Dipakai** | Sensor **Suhu Air (`DS18B20` `DATA` + pull-up `4.7kΩ`)** |

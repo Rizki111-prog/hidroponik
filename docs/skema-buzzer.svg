@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 720" width="1120" height="720">
+  <defs>
+    <style>
+      .bg { fill: #0f172a; }
+      .panel { fill: #1e293b; stroke: #334155; stroke-width: 1.5; rx: 12; }
+      .esp-body { fill: #111827; stroke: #475569; stroke-width: 2; rx: 10; }
+      .buz-body { fill: #1f2937; stroke: #64748b; stroke-width: 2; }
+      .title { font-family: 'Segoe UI', Arial, sans-serif; font-size: 22px; font-weight: 700; fill: #f8fafc; }
+      .subtitle { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; fill: #94a3b8; }
+      .h2 { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; font-weight: 700; fill: #e2e8f0; }
+      .label { font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; fill: #e2e8f0; }
+      .label-dim { font-family: 'Segoe UI', Arial, sans-serif; font-size: 11.5px; fill: #94a3b8; }
+      .pin-box { fill: #334155; stroke: #64748b; stroke-width: 1; rx: 4; }
+      .pin-active { fill: #1d4ed8; stroke: #60a5fa; stroke-width: 1.5; rx: 4; }
+      .pin-pwr { fill: #991b1b; stroke: #f87171; stroke-width: 1.5; rx: 4; }
+      .pin-gnd { fill: #1f2937; stroke: #94a3b8; stroke-width: 1.5; rx: 4; }
+      .wire-5v { fill: none; stroke: #ef4444; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-gnd { fill: none; stroke: #94a3b8; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-sig { fill: none; stroke: #38bdf8; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-col { fill: none; stroke: #f59e0b; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .badge { fill: #0f172a; stroke: #334155; stroke-width: 1; rx: 6; }
+      .tbl-head { fill: #0f172a; }
+      .tbl-row { fill: #1e293b; }
+      .tbl-row-alt { fill: #172033; }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect class="bg" width="1120" height="720" />
+
+  <!-- Header -->
+  <text x="36" y="42" class="title">Skema Rangkaian Modul 7 — Buzzer 12mm 5V (ESP32 Hidroponik v0.8.0)</text>
+  <text x="36" y="64" class="subtitle">Pin kontrol: GPIO19 (PWM tone non-blocking) • Nada unik untuk Boot &amp; tiap Relay CH1–CH4 + All ON</text>
+
+  <!-- Main Schematic Panel -->
+  <rect x="32" y="84" width="1056" height="360" class="panel" />
+  <text x="52" y="112" class="h2">Rangkaian Disarankan: Driver Transistor NPN (2N2222 / BC547) — Suara Maksimal 5V &amp; Aman untuk GPIO ESP32</text>
+
+  <!-- ESP32 Board -->
+  <rect x="64" y="138" width="210" height="278" class="esp-body" />
+  <rect x="116" y="152" width="106" height="58" fill="#1e293b" stroke="#64748b" stroke-width="1.5" rx="4" />
+  <text x="169" y="178" text-anchor="middle" class="label" font-weight="700">ESP32</text>
+  <text x="169" y="196" text-anchor="middle" class="label-dim">DevKit V1</text>
+
+  <!-- ESP32 Pins (Right side) -->
+  <rect x="184" y="232" width="80" height="26" class="pin-pwr" />
+  <text x="224" y="249" text-anchor="middle" class="label" font-weight="700">VIN (5V)</text>
+
+  <rect x="184" y="286" width="80" height="26" class="pin-active" />
+  <text x="224" y="303" text-anchor="middle" class="label" font-weight="700">GPIO19</text>
+
+  <rect x="184" y="358" width="80" height="26" class="pin-gnd" />
+  <text x="224" y="375" text-anchor="middle" class="label" font-weight="700">GND</text>
+
+  <!-- USB port indicator -->
+  <rect x="134" y="396" width="70" height="20" fill="#475569" rx="3" />
+  <text x="169" y="410" text-anchor="middle" class="label" font-size="10">USB Serial</text>
+
+  <!-- Resistor 1k Ohm on GPIO19 -> Base -->
+  <path class="wire-sig" d="M 264 299 L 368 299" />
+  <rect x="368" y="287" width="86" height="24" fill="#d97706" stroke="#fbbf24" stroke-width="1.5" rx="4" />
+  <text x="411" y="303" text-anchor="middle" class="label" fill="#0f172a" font-weight="700">R1 1kΩ</text>
+  <path class="wire-sig" d="M 454 299 L 548 299" />
+  <text x="411" y="278" text-anchor="middle" class="label-dim">Pembatas arus Basis</text>
+
+  <!-- NPN Transistor Symbol (2N2222 / BC547) -->
+  <circle cx="578" cy="299" r="38" fill="#0f172a" stroke="#64748b" stroke-width="2" />
+  <!-- Base vertical bar -->
+  <line x1="564" y1="278" x2="564" y2="320" stroke="#e2e8f0" stroke-width="3" />
+  <!-- Base lead -->
+  <line x1="548" y1="299" x2="564" y2="299" stroke="#38bdf8" stroke-width="3" />
+  <!-- Collector line -->
+  <line x1="564" y1="289" x2="594" y2="269" stroke="#f59e0b" stroke-width="3" />
+  <!-- Emitter line with arrow -->
+  <line x1="564" y1="309" x2="594" y2="329" stroke="#94a3b8" stroke-width="3" />
+  <polygon points="594,329 583,328 589,319" fill="#94a3b8" />
+
+  <!-- Transistor Pin Labels -->
+  <text x="530" y="288" class="label" fill="#38bdf8">B</text>
+  <text x="604" y="264" class="label" fill="#f59e0b">C</text>
+  <text x="604" y="340" class="label" fill="#94a3b8">E</text>
+  <text x="578" y="356" text-anchor="middle" class="label" font-weight="700">Q1: 2N2222 / BC547</text>
+  <text x="578" y="372" text-anchor="middle" class="label-dim">(NPN Transistor)</text>
+
+  <!-- Wires: VIN 5V -> Buzzer (+) -->
+  <path class="wire-5v" d="M 264 245 L 480 245 L 480 170 L 760 170 L 760 205" />
+  <text x="620" y="160" text-anchor="middle" class="label" fill="#f87171">+5V (VIN ESP32)</text>
+
+  <!-- Wire: Collector -> Buzzer (-) -->
+  <path class="wire-col" d="M 594 269 L 594 242 L 705 242 L 705 292 L 760 292" />
+  <text x="652" y="233" text-anchor="middle" class="label" fill="#fbbf24">Low-side switch</text>
+
+  <!-- Wire: GND -> Emitter -->
+  <path class="wire-gnd" d="M 264 371 L 594 371 L 594 329" />
+  <text x="411" y="392" text-anchor="middle" class="label-dim">GND Bersama</text>
+
+  <!-- Buzzer 12mm 5V Component -->
+  <circle cx="826" cy="248" r="66" class="buz-body" />
+  <circle cx="826" cy="248" r="52" fill="#0f172a" stroke="#475569" stroke-width="1.5" />
+  <circle cx="826" cy="248" r="14" fill="#334155" stroke="#94a3b8" stroke-width="1.5" />
+  <text x="826" y="208" text-anchor="middle" class="label" fill="#f87171" font-weight="700">(+) Kaki Panjang</text>
+  <text x="826" y="294" text-anchor="middle" class="label" fill="#fbbf24" font-weight="700">(-) Kaki Pendek</text>
+  <text x="826" y="338" text-anchor="middle" class="h2">Buzzer 12mm 5V</text>
+  <text x="826" y="356" text-anchor="middle" class="label-dim">Pasif (beda nada + ritme) / Aktif (beda ritme)</text>
+
+  <!-- Sound waves icon -->
+  <path d="M 906 226 Q 920 248 906 270" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M 918 214 Q 938 248 918 282" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" opacity="0.7" />
+  <path d="M 930 202 Q 956 248 930 294" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" opacity="0.4" />
+
+  <!-- Alternative Wiring Box (Right side inside main panel) -->
+  <rect x="954" y="138" width="114" height="278" class="badge" />
+  <text x="1011" y="160" text-anchor="middle" class="label" font-weight="700" fill="#38bdf8">Opsi Lain</text>
+  <line x1="964" y1="168" x2="1058" y2="168" stroke="#334155" stroke-width="1" />
+  <text x="964" y="188" class="label" font-weight="700" fill="#e2e8f0">Modul 3-Pin:</text>
+  <text x="964" y="206" class="label-dim">VCC → 5V/3V3</text>
+  <text x="964" y="222" class="label-dim">I/O → GPIO19</text>
+  <text x="964" y="238" class="label-dim">GND → GND</text>
+  <line x1="964" y1="256" x2="1058" y2="256" stroke="#334155" stroke-width="1" />
+  <text x="964" y="276" class="label" font-weight="700" fill="#e2e8f0">2-Pin Langsung:</text>
+  <text x="964" y="294" class="label-dim">(+) → GPIO19</text>
+  <text x="964" y="310" class="label-dim">  (R 100Ω ops)</text>
+  <text x="964" y="326" class="label-dim">(-) → GND</text>
+  <text x="964" y="352" class="label-dim" fill="#fbbf24">*Volume 3.3V</text>
+  <text x="964" y="366" class="label-dim" fill="#fbbf24">lebih pelan,</text>
+  <text x="964" y="380" class="label-dim" fill="#fbbf24">tetap aman.</text>
+
+  <!-- Bottom Panel: Melody / Tone Table -->
+  <rect x="32" y="464" width="1056" height="224" class="panel" />
+  <text x="52" y="492" class="h2">Daftar Pola Nada Unik Buzzer (Firmware v0.8.0 — Non-Blocking)</text>
+
+  <!-- Table Header -->
+  <rect x="52" y="504" width="1016" height="28" class="tbl-head" rx="4" />
+  <text x="68" y="522" class="label" font-weight="700" fill="#38bdf8">Kejadian / Kasus</text>
+  <text x="310" y="522" class="label" font-weight="700" fill="#38bdf8">Pola Nada &amp; Frekuensi (Buzzer Pasif)</text>
+  <text x="660" y="522" class="label" font-weight="700" fill="#38bdf8">Ritme Ketukan (Buzzer Aktif)</text>
+  <text x="910" y="522" class="label" font-weight="700" fill="#38bdf8">Perintah Tes</text>
+
+  <!-- Row 1: Boot -->
+  <rect x="52" y="534" width="1016" height="24" class="tbl-row" />
+  <text x="68" y="550" class="label">Perangkat Hidup (Boot)</text>
+  <text x="310" y="550" class="label">C5 (523Hz) → E5 (659Hz) → G5 (784Hz) → C6 (1047Hz)</text>
+  <text x="660" y="550" class="label-dim">3 pendek + 1 panjang (melodi naik)</text>
+  <text x="910" y="550" class="label" fill="#a7f3d0">buzzer boot</text>
+
+  <!-- Row 2: CH1 -->
+  <rect x="52" y="558" width="1016" height="24" class="tbl-row-alt" />
+  <text x="68" y="574" class="label">Relay CH1 ON (Pompa Nutrisi)</text>
+  <text x="310" y="574" class="label">A5 (880Hz) — 1 nada tegas 150ms</text>
+  <text x="660" y="574" class="label-dim">1x bip tegas</text>
+  <text x="910" y="574" class="label" fill="#a7f3d0">buzzer 1</text>
+
+  <!-- Row 3: CH2 -->
+  <rect x="52" y="582" width="1016" height="24" class="tbl-row" />
+  <text x="68" y="598" class="label">Relay CH2 ON (Pompa Sirkulasi)</text>
+  <text x="310" y="598" class="label">B5 (988Hz) → D6 (1175Hz)</text>
+  <text x="660" y="598" class="label-dim">2x bip naik</text>
+  <text x="910" y="598" class="label" fill="#a7f3d0">buzzer 2</text>
+
+  <!-- Row 4: CH3 -->
+  <rect x="52" y="606" width="1016" height="24" class="tbl-row-alt" />
+  <text x="68" y="622" class="label">Relay CH3 ON (Grow Light)</text>
+  <text x="310" y="622" class="label">C6 (1047Hz) → E6 (1319Hz) → G6 (1568Hz)</text>
+  <text x="660" y="622" class="label-dim">3x bip cepat naik</text>
+  <text x="910" y="622" class="label" fill="#a7f3d0">buzzer 3</text>
+
+  <!-- Row 5: CH4 -->
+  <rect x="52" y="630" width="1016" height="24" class="tbl-row" />
+  <text x="68" y="646" class="label">Relay CH4 ON (Kipas/Exhaust)</text>
+  <text x="310" y="646" class="label">G5 (784Hz) → C6 (1047Hz) → G5 (784Hz)</text>
+  <text x="660" y="646" class="label-dim">3x bip bolak-balik (panjang akhir)</text>
+  <text x="910" y="646" class="label" fill="#a7f3d0">buzzer 4</text>
+
+  <!-- Row 6: All ON -->
+  <rect x="52" y="654" width="1016" height="24" class="tbl-row-alt" />
+  <text x="68" y="670" class="label">Semua Relay ON (All ON)</text>
+  <text x="310" y="670" class="label">D5 (587) → A5 (880) → D6 (1175) → A6 (1760Hz)</text>
+  <text x="660" y="670" class="label-dim">4x bip fanfare cepat</text>
+  <text x="910" y="670" class="label" fill="#a7f3d0">buzzer all</text>
+</svg>

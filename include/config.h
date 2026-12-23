@@ -6,14 +6,19 @@
 // Identitas Perangkat
 // =============================================================================
 constexpr const char* DEVICE_NAME = "Hidroponik-ESP32";
-constexpr const char* FIRMWARE_VERSION = "0.7.0";
+constexpr const char* FIRMWARE_VERSION = "0.9.0";
 
 // =============================================================================
-// Konfigurasi Komunikasi USB Serial (ESP32 <-> Server Linux)
+// Konfigurasi Komunikasi Dual: USB Serial & WiFi TCP (ESP32 <-> Server Linux)
 // =============================================================================
 constexpr uint32_t SERIAL_BAUD = 115200;
 constexpr unsigned long TELEMETRY_INTERVAL_MS = 2000;   // Kirim telemetri NDJSON tiap 2 detik
 constexpr unsigned long SERVER_LINK_TIMEOUT_MS = 12000; // Status "Server: Online" jika ada perintah/ping
+
+constexpr uint16_t WIFI_TCP_PORT = 8888;
+constexpr const char* WIFI_MDNS_HOST = "hidroponik";
+constexpr unsigned long WIFI_RECONNECT_INTERVAL_MS = 10000;
+constexpr const char* WIFI_NVS_NAMESPACE = "wifi_cfg";
 
 // =============================================================================
 // Konfigurasi Pin Aktif
@@ -69,6 +74,10 @@ constexpr float TDS_DEFAULT_TEMP_C = 25.0f;    // Suhu air acuan untuk kompensas
 // Wajib pasang resistor pull-up 4.7kΩ antara kabel DATA (kuning/putih) dan VCC (3.3V).
 constexpr uint8_t PIN_DS18B20 = 5;
 constexpr unsigned long DS18B20_READ_INTERVAL_MS = 2000;
+
+// Modul 7: Buzzer 12mm 5V (Notifikasi nada berbeda saat boot & tiap relay aktif)
+// Disarankan melalui driver transistor NPN (2N2222/BC547 + 1kΩ) atau modul buzzer 3-pin.
+constexpr uint8_t PIN_BUZZER = 19;
 
 // =============================================================================
 // Rencana Reservasi Pin untuk Modul Hidroponik Berikutnya (Referensi)
