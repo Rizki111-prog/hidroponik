@@ -1,0 +1,13 @@
+# PlatformIO
+.pio/
+.vscode/
+
+# Python virtual environment & cache
+server/.venv/
+**/__pycache__/
+*.pyc
+
+# OS / editor files
+.DS_Store
+*.swp
+*.swo

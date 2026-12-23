@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <!-- Background -->
+  <rect width="1000" height="560" fill="#0b1220"/>
+  <g stroke="#162238" stroke-width="1">
+    <path d="M0 40H1000M0 80H1000M0 120H1000M0 160H1000M0 200H1000M0 240H1000M0 280H1000M0 320H1000M0 360H1000M0 400H1000M0 440H1000M0 480H1000M0 520H1000"/>
+    <path d="M40 0V560M80 0V560M120 0V560M160 0V560M200 0V560M240 0V560M280 0V560M320 0V560M360 0V560M400 0V560M440 0V560M480 0V560M520 0V560M560 0V560M600 0V560M640 0V560M680 0V560M720 0V560M760 0V560M800 0V560M840 0V560M880 0V560M920 0V560M960 0V560"/>
+  </g>
+
+  <!-- Title -->
+  <text x="500" y="38" text-anchor="middle" fill="#e2f5ee" font-size="20" font-weight="700" font-family="system-ui, sans-serif">Skema Rangkaian Modul 6 — Sensor Suhu Air (DS18B20 Waterproof)</text>
+  <text x="500" y="60" text-anchor="middle" fill="#8bb5a6" font-size="13" font-family="system-ui, sans-serif">ESP32 DevKit V1 (GPIO5 / 1-Wire)  +  Resistor Pull-Up 4.7kΩ  +  Probe DS18B20</text>
+
+  <!-- =================================================================== -->
+  <!-- DS18B20 Probe (Left)                                                -->
+  <!-- =================================================================== -->
+  <g transform="translate(80, 120)">
+    <rect x="0" y="0" width="280" height="290" rx="12" fill="#132235" stroke="#38bdf8" stroke-width="2.5"/>
+    <text x="140" y="30" text-anchor="middle" fill="#e2f5ee" font-size="15" font-weight="700" font-family="system-ui, sans-serif">Probe DS18B20</text>
+    <text x="140" y="50" text-anchor="middle" fill="#7dd3fc" font-size="11" font-family="system-ui, sans-serif">Stainless Steel Waterproof (1-Wire)</text>
+
+    <!-- Probe illustration -->
+    <rect x="44" y="76" width="140" height="24" rx="10" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+    <rect x="184" y="81" width="52" height="14" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+    <text x="114" y="92" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="700">DS18B20</text>
+
+    <!-- Wires / Pins -->
+    <circle cx="280" cy="166" r="5" fill="#f97316"/>
+    <text x="264" y="170" text-anchor="end" fill="#fdba74" font-size="12" font-weight="700">VCC (Merah)</text>
+
+    <circle cx="280" cy="214" r="5" fill="#eab308"/>
+    <text x="264" y="218" text-anchor="end" fill="#fde047" font-size="12" font-weight="700">DATA (Kuning)</text>
+
+    <circle cx="280" cy="262" r="5" fill="#94a3b8"/>
+    <text x="264" y="266" text-anchor="end" fill="#cbd5e1" font-size="12" font-weight="700">GND (Hitam)</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- Pull-up Resistor 4.7k (Center)                                      -->
+  <!-- =================================================================== -->
+  <g transform="translate(465, 294)">
+    <rect x="-12" y="-12" width="84" height="58" rx="8" fill="#17253a" stroke="#facc15" stroke-width="1.5" stroke-dasharray="4,2"/>
+    <rect x="12" y="0" width="36" height="22" rx="4" fill="#b45309" stroke="#fde047" stroke-width="1.5"/>
+    <text x="30" y="15" text-anchor="middle" fill="#fef3c7" font-size="10" font-weight="700">4.7kΩ</text>
+    <text x="30" y="38" text-anchor="middle" fill="#fde047" font-size="9" font-family="system-ui, sans-serif">Pull-Up</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- ESP32 DevKit V1 (Right)                                             -->
+  <!-- =================================================================== -->
+  <g transform="translate(650, 120)">
+    <rect x="0" y="0" width="250" height="290" rx="14" fill="#111827" stroke="#34d399" stroke-width="2.5"/>
+    <rect x="50" y="22" width="150" height="82" rx="6" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="125" y="60" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="700">ESP-WROOM-32</text>
+    <text x="125" y="80" text-anchor="middle" fill="#94a3b8" font-size="10">1-Wire Bus (GPIO5)</text>
+    <text x="125" y="132" text-anchor="middle" fill="#34d399" font-size="14" font-weight="700" font-family="system-ui, sans-serif">ESP32 DevKit V1</text>
+
+    <!-- Left-edge pins -->
+    <circle cx="0" cy="166" r="5" fill="#f97316"/>
+    <text x="14" y="170" fill="#fdba74" font-size="13" font-weight="700">3V3</text>
+
+    <circle cx="0" cy="214" r="5" fill="#eab308"/>
+    <text x="14" y="218" fill="#fde047" font-size="13" font-weight="700">GPIO5 (D5)</text>
+
+    <circle cx="0" cy="262" r="5" fill="#94a3b8"/>
+    <text x="14" y="266" fill="#cbd5e1" font-size="13" font-weight="700">GND</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- WIRES                                                               -->
+  <!-- =================================================================== -->
+  <!-- VCC 3.3V -->
+  <path d="M360,286 L650,286" fill="none" stroke="#f97316" stroke-width="3.5"/>
+  <!-- DATA -->
+  <path d="M360,334 L650,334" fill="none" stroke="#eab308" stroke-width="3.5"/>
+  <!-- Pull-up resistor junction between VCC and DATA -->
+  <circle cx="495" cy="286" r="4.5" fill="#f97316"/>
+  <circle cx="495" cy="334" r="4.5" fill="#eab308"/>
+  <line x1="495" y1="286" x2="495" y2="294" stroke="#fde047" stroke-width="2.5"/>
+  <line x1="495" y1="316" x2="495" y2="334" stroke="#fde047" stroke-width="2.5"/>
+  <!-- GND -->
+  <path d="M360,382 L650,382" fill="none" stroke="#94a3b8" stroke-width="3.5"/>
+
+  <!-- Notes Box -->
+  <g transform="translate(80, 444)">
+    <rect x="0" y="0" width="820" height="82" rx="10" fill="#111d2f" stroke="#253854" stroke-width="1.5"/>
+    <text x="20" y="26" fill="#fde047" font-size="12" font-weight="700" font-family="system-ui, sans-serif">Catatan Penting DS18B20:</text>
+    <text x="20" y="46" fill="#cbd5e1" font-size="11" font-family="system-ui, sans-serif">1. Wajib pasang resistor pull-up 4.7kΩ (atau 10kΩ) antara kabel DATA (kuning/putih) dan VCC 3.3V (merah).</text>
+    <text x="20" y="64" fill="#cbd5e1" font-size="11" font-family="system-ui, sans-serif">2. Warna kabel probe terkadang berbeda (mis. putih sebagai DATA, biru/hitam sebagai GND) — cek spesifikasi produk Anda.</text>
+  </g>
+</svg>

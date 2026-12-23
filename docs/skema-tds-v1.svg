@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 580" width="1000" height="580" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <!-- Background -->
+  <rect width="1000" height="580" fill="#0b1220"/>
+  <g stroke="#162238" stroke-width="1">
+    <path d="M0 40H1000M0 80H1000M0 120H1000M0 160H1000M0 200H1000M0 240H1000M0 280H1000M0 320H1000M0 360H1000M0 400H1000M0 440H1000M0 480H1000M0 520H1000M0 560H1000"/>
+    <path d="M40 0V580M80 0V580M120 0V580M160 0V580M200 0V580M240 0V580M280 0V580M320 0V580M360 0V580M400 0V580M440 0V580M480 0V580M520 0V580M560 0V580M600 0V580M640 0V580M680 0V580M720 0V580M760 0V580M800 0V580M840 0V580M880 0V580M920 0V580M960 0V580"/>
+  </g>
+
+  <!-- Title -->
+  <text x="500" y="38" text-anchor="middle" fill="#e2f5ee" font-size="20" font-weight="700" font-family="system-ui, sans-serif">Skema Rangkaian Modul 5 — Sensor TDS / EC (TDS Meter V1.0)</text>
+  <text x="500" y="60" text-anchor="middle" fill="#8bb5a6" font-size="13" font-family="system-ui, sans-serif">ESP32 DevKit V1 (GPIO32 / ADC1_CH4)  +  Board TDS Meter V1.0 &amp; Probe Waterproof</text>
+
+  <!-- =================================================================== -->
+  <!-- TDS Meter V1.0 Board (Left)                                         -->
+  <!-- =================================================================== -->
+  <g transform="translate(80, 125)">
+    <rect x="0" y="0" width="300" height="310" rx="12" fill="#132235" stroke="#38bdf8" stroke-width="2.5"/>
+    <text x="150" y="30" text-anchor="middle" fill="#e2f5ee" font-size="15" font-weight="700" font-family="system-ui, sans-serif">TDS Meter V1.0</text>
+    <text x="150" y="50" text-anchor="middle" fill="#7dd3fc" font-size="11" font-family="system-ui, sans-serif">Suplai 3.3V–5.5V • Output 0–2.3V</text>
+
+    <!-- Probe socket -->
+    <rect x="24" y="78" width="118" height="58" rx="8" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="83" y="103" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">XH2.54-2P</text>
+    <text x="83" y="121" text-anchor="middle" fill="#cbd5e1" font-size="10">Probe TDS</text>
+
+    <!-- IC hint -->
+    <rect x="166" y="84" width="106" height="46" rx="6" fill="#0f172a" stroke="#60a5fa" stroke-width="1.2"/>
+    <text x="219" y="111" text-anchor="middle" fill="#bfdbfe" font-size="11">AC Signal Amp</text>
+
+    <!-- Right-edge pins -->
+    <circle cx="300" cy="186" r="5" fill="#f97316"/>
+    <text x="284" y="190" text-anchor="end" fill="#fdba74" font-size="13" font-weight="700">+ (VCC 3.3V)</text>
+
+    <circle cx="300" cy="232" r="5" fill="#94a3b8"/>
+    <text x="284" y="236" text-anchor="end" fill="#cbd5e1" font-size="13" font-weight="700">- (GND)</text>
+
+    <circle cx="300" cy="278" r="5" fill="#22c55e"/>
+    <text x="284" y="282" text-anchor="end" fill="#86efac" font-size="13" font-weight="700">A (Analog Out)</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- ESP32 DevKit V1 (Right)                                             -->
+  <!-- =================================================================== -->
+  <g transform="translate(650, 125)">
+    <rect x="0" y="0" width="250" height="310" rx="14" fill="#111827" stroke="#34d399" stroke-width="2.5"/>
+    <rect x="50" y="24" width="150" height="86" rx="6" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="125" y="64" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="700">ESP-WROOM-32</text>
+    <text x="125" y="84" text-anchor="middle" fill="#94a3b8" font-size="10">ADC1_CH4 (Aman WiFi)</text>
+    <text x="125" y="136" text-anchor="middle" fill="#34d399" font-size="14" font-weight="700" font-family="system-ui, sans-serif">ESP32 DevKit V1</text>
+
+    <!-- Left-edge pins -->
+    <circle cx="0" cy="186" r="5" fill="#f97316"/>
+    <text x="14" y="190" fill="#fdba74" font-size="13" font-weight="700">3V3</text>
+
+    <circle cx="0" cy="232" r="5" fill="#94a3b8"/>
+    <text x="14" y="236" fill="#cbd5e1" font-size="13" font-weight="700">GND</text>
+
+    <circle cx="0" cy="278" r="5" fill="#22c55e"/>
+    <text x="14" y="282" fill="#86efac" font-size="13" font-weight="700">GPIO32 (ADC1)</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- WIRES (Direct connection — safe 0-2.3V output)                      -->
+  <!-- =================================================================== -->
+  <path d="M380,311 L650,311" fill="none" stroke="#f97316" stroke-width="3.5"/>
+  <text x="515" y="303" text-anchor="middle" fill="#fdba74" font-size="11" font-weight="700">3.3V</text>
+
+  <path d="M380,357 L650,357" fill="none" stroke="#94a3b8" stroke-width="3.5"/>
+  <text x="515" y="349" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700">GND</text>
+
+  <path d="M380,403 L650,403" fill="none" stroke="#22c55e" stroke-width="3.5"/>
+  <text x="515" y="395" text-anchor="middle" fill="#86efac" font-size="11" font-weight="700">Sinyal Analog (0–2.3V, langsung aman)</text>
+
+  <!-- Notes Box -->
+  <g transform="translate(80, 468)">
+    <rect x="0" y="0" width="820" height="80" rx="10" fill="#111d2f" stroke="#253854" stroke-width="1.5"/>
+    <text x="20" y="26" fill="#34d399" font-size="12" font-weight="700" font-family="system-ui, sans-serif">Catatan TDS Meter V1.0:</text>
+    <text x="20" y="46" fill="#cbd5e1" font-size="11" font-family="system-ui, sans-serif">1. Tidak perlu pembagi tegangan karena output analog A maksimum 2.3V (aman untuk GPIO32 ESP32 3.3V).</text>
+    <text x="20" y="64" fill="#cbd5e1" font-size="11" font-family="system-ui, sans-serif">2. Kalibrasi: celupkan probe ke larutan standar (mis. 1000 ppm) lalu kirim perintah tds_cal 1000 di dashboard web.</text>
+  </g>
+</svg>

@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hidroponik Server Linux — Monitor &amp; Kontrol USB ESP32</title>
+<style>
+  :root {
+    --bg: #071410;
+    --card: #0f241d;
+    --card-2: #143027;
+    --border: #204d3e;
+    --text: #e6f5ee;
+    --muted: #8fb8a6;
+    --accent: #34d399;
+    --accent-dim: #10b98133;
+    --warn: #fbbf24;
+    --err: #f87171;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: radial-gradient(circle at top right, #103227, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 16px;
+  }
+  .brand h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.2px; }
+  .brand p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid #34d39955;
+  }
+  .pill.offline { background: #f8717122; color: var(--err); border-color: #f8717155; }
+  .pill.warn { background: #fbbf2422; color: var(--warn); border-color: #fbbf2455; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .port-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    font-size: 0.84rem;
+  }
+  select {
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #081813;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.84rem;
+    min-width: 170px;
+  }
+  .sys-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .stat .label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat .val { margin-top: 4px; font-size: 0.94rem; font-weight: 600; font-family: var(--mono); word-break: break-all; }
+  h2.section {
+    font-size: 0.92rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin: 20px 0 10px;
+  }
+  .sensors-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 14px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .card-title { font-weight: 700; font-size: 1rem; }
+  .badge {
+    font-size: 0.72rem;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .badge.ok { background: #34d39926; color: var(--accent); border: 1px solid #34d39966; }
+  .badge.waiting { background: #fbbf2426; color: var(--warn); border: 1px solid #fbbf2466; }
+  .badge.error { background: #f8717126; color: var(--err); border: 1px solid #f8717166; }
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
+  }
+  .metric {
+    background: var(--card-2);
+    border: 1px solid #1d4638;
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .metric .m-label { font-size: 0.76rem; color: var(--muted); }
+  .metric .m-val { margin-top: 4px; font-size: 1.5rem; font-weight: 700; color: #fff; font-family: var(--mono); }
+  .metric .m-unit { font-size: 0.82rem; color: var(--accent); font-weight: 600; margin-left: 2px; }
+  .card-meta {
+    margin-top: 12px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .relay-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .relay-item {
+    background: var(--card-2);
+    border: 1px solid #1d4638;
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .relay-item.is-on {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px #34d39933 inset;
+  }
+  .relay-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .relay-name { font-weight: 700; font-size: 0.94rem; }
+  .relay-sub { font-size: 0.76rem; color: var(--muted); font-family: var(--mono); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--card-2);
+    color: var(--text);
+    padding: 8px 13px;
+    border-radius: 9px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover { background: #1c4436; border-color: var(--accent); }
+  button.primary { background: #0f7656; border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #14936b; }
+  button.danger { background: #5b1c1c; border-color: #f8717188; color: #fecaca; }
+  button.danger:hover { background: #7a2626; }
+  .form-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  input[type=text] {
+    flex: 1;
+    min-width: 140px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: #081813;
+    color: var(--text);
+    font-size: 0.88rem;
+    font-family: var(--mono);
+  }
+  input[type=text]:focus { outline: none; border-color: var(--accent); }
+  pre.log {
+    background: #050f0c;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    margin: 10px 0 0;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: #b7ebd4;
+    max-height: 220px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  footer {
+    text-align: center;
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin: 20px 0 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1 id="devName">Hidroponik — Server Linux</h1>
+      <p>Dashboard Eksternal &bull; ESP32 Terhubung via USB Serial (115200 bps NDJSON)</p>
+    </div>
+    <div class="badges">
+      <div class="pill" id="srvPill"><span class="dot"></span><span id="srvText">Server: Menghubungkan...</span></div>
+      <div class="pill offline" id="usbPill"><span class="dot"></span><span id="usbText">USB ESP32: Terputus</span></div>
+    </div>
+  </header>
+
+  <div class="port-bar">
+    <strong>Port USB:</strong>
+    <select id="portSelect">
+      <option value="auto">auto (deteksi otomatis)</option>
+    </select>
+    <button onclick="loadPorts()">Refresh Port</button>
+    <button class="primary" onclick="reconnectUsb()">Sambung Ulang USB</button>
+    <span id="usbErr" style="color:var(--warn);font-family:var(--mono);font-size:0.78rem;"></span>
+  </div>
+
+  <div class="sys-grid">
+    <div class="stat"><div class="label">Port USB / Baud</div><div class="val" id="sysPort">-</div></div>
+    <div class="stat"><div class="label">Telemetri Terakhir</div><div class="val" id="sysTel">-</div></div>
+    <div class="stat"><div class="label">LCD 1602 I2C</div><div class="val" id="sysLcd">-</div></div>
+    <div class="stat"><div class="label">Uptime ESP32</div><div class="val" id="sysUptime">-</div></div>
+    <div class="stat"><div class="label">Free RAM ESP32</div><div class="val" id="sysHeap">-</div></div>
+    <div class="stat"><div class="label">Firmware ESP32</div><div class="val" id="sysFw">-</div></div>
+  </div>
+
+  <h2 class="section">Modul Sensor Aktif</h2>
+  <div class="sensors-grid" id="sensorsGrid">
+    <div class="card"><div class="card-title">Menunggu telemetri dari ESP32 via USB Serial...</div></div>
+  </div>
+
+  <h2 class="section">Kontrol Relay 4-Channel (SRD-05VDC-SL-C)</h2>
+  <div class="card" id="relayCard">
+    <div class="card-head" style="margin-bottom:8px">
+      <div class="card-title">Aktuator Hidroponik</div>
+      <div class="btn-row" style="margin:0">
+        <button class="primary" onclick="sendCmd('relay','all on')">ON Semua</button>
+        <button class="danger" onclick="sendCmd('relay','all off')">OFF Semua</button>
+      </div>
+    </div>
+    <div class="relay-grid" id="relayGrid">
+      <div class="relay-sub">Menunggu status relay dari ESP32...</div>
+    </div>
+  </div>
+
+  <h2 class="section">Kontrol Tampilan LCD 1602</h2>
+  <div class="card" id="lcdPageCard">
+    <div class="card-head" style="margin-bottom:10px">
+      <div class="card-title">Halaman Tampilan LCD</div>
+      <span class="badge ok" id="lcdRotateBadge">Menunggu...</span>
+    </div>
+    <div class="btn-row" id="lcdPageButtons" style="margin-bottom:10px">
+      <span class="relay-sub">Memuat daftar halaman LCD...</span>
+    </div>
+    <div class="btn-row" style="margin-bottom:0">
+      <button onclick="sendCmd('lcd_page','next')">Halaman Berikutnya (Kunci)</button>
+      <button class="primary" id="btnAutoRotate" onclick="sendCmd('lcd_page','auto')">Aktifkan Pindah Otomatis</button>
+      <button onclick="sendCmd('lcd_backlight','toggle')">Toggle Backlight LCD</button>
+      <button onclick="sendCmd('lcd_backlight','auto')">Backlight Auto (50cm)</button>
+    </div>
+  </div>
+
+  <h2 class="section">Panel Perintah ke ESP32 (via USB Serial)</h2>
+  <div class="card">
+    <div class="btn-row">
+      <button class="primary" onclick="sendCmd('ping','')">Ping ESP32</button>
+      <button class="primary" onclick="sendCmd('refresh','')">Refresh Sensor</button>
+      <button onclick="sendCmd('i2c_scan','')">Scan Bus I2C</button>
+      <button onclick="calPh('7')">Kalibrasi pH 7.0</button>
+      <button onclick="calPh('4')">Kalibrasi pH 4.0</button>
+      <button onclick="sendCmd('ph_cal','reset')">Reset Kalibrasi pH</button>
+      <button onclick="calTank('full')">Set Tandon Penuh</button>
+      <button onclick="calTank('empty')">Set Tandon Kosong</button>
+      <button onclick="sendCmd('tank_cfg','reset')">Reset Tandon</button>
+      <button onclick="sendCmd('help','')">Daftar Perintah</button>
+      <button class="danger" onclick="rebootEsp()">Restart ESP32</button>
+    </div>
+
+    <form class="form-row" onsubmit="return sendLcdMsg(event)">
+      <input type="text" id="lcdText" placeholder="Kirim pesan ke LCD (gunakan | untuk baris 2, mis: Hidroponik|Suhu OK)" maxlength="40">
+      <button type="submit">Tampilkan di LCD</button>
+    </form>
+
+    <form class="form-row" onsubmit="return sendCustomCmd(event)">
+      <input type="text" id="cmdName" placeholder="perintah (mis: status, relay, ph_cal, tank_cfg)" style="max-width:300px">
+      <input type="text" id="cmdArg" placeholder="argumen opsional (mis: 1 on, 7, 45 5)">
+      <button type="submit">Kirim Perintah</button>
+    </form>
+
+    <pre class="log" id="cmdLog">Log perintah siap. Pilih tombol atau kirim perintah ke ESP32 di atas.</pre>
+  </div>
+
+  <h2 class="section">Log Event USB Serial (Live)</h2>
+  <div class="card">
+    <pre class="log" id="serialLog" style="margin-top:0;max-height:240px;">Memuat log serial...</pre>
+  </div>
+
+  <footer>Server Eksternal Linux (FastAPI + PySerial) &bull; API: <code>/api/status</code>, <code>/api/command</code>, <code>/api/ports</code>, <code>/api/logs</code></footer>
+</div>
+
+<script>
+const LABELS = {
+  temperature_c: ['Suhu Udara', '°C'],
+  humidity_pct: ['Kelembapan', '%'],
+  heat_index_c: ['Heat Index', '°C'],
+  water_temp_c: ['Suhu Air', '°C'],
+  ph: ['pH Air', 'pH'],
+  voltage_po: ['Tegangan Po', 'V'],
+  voltage_adc: ['Tegangan ADC', 'V'],
+  tds_ppm: ['TDS Nutrisi', 'ppm'],
+  ec_ms: ['EC', 'mS/cm'],
+  fill_pct: ['Isi Tandon', '%'],
+  water_level_cm: ['Tinggi Air', 'cm'],
+  distance_cm: ['Jarak Sensor', 'cm'],
+  object_detected: ['Deteksi Objek', '']
+};
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function fmtUptime(sec) {
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return (d > 0 ? d + 'h ' : '') + h + 'j ' + m + 'm ' + s + 'd';
+}
+
+function logCmd(title, obj) {
+  const el = document.getElementById('cmdLog');
+  const time = new Date().toLocaleTimeString('id-ID');
+  const body = typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2);
+  el.textContent = `[${time}] ${title}\n${body}`;
+}
+
+const PAGE_NAMES = {
+  dht22: 'Suhu & Kelembapan',
+  ph4502c: 'Sensor pH Air',
+  hcsr04: 'Ultrasonik HC-SR04',
+  relay4ch: 'Status Relay 4CH',
+  status_usb: 'Status USB Server'
+};
+
+function renderLcdControls(lcd) {
+  const badge = document.getElementById('lcdRotateBadge');
+  const btnWrap = document.getElementById('lcdPageButtons');
+  if (!lcd) {
+    badge.className = 'badge waiting';
+    badge.textContent = 'Menunggu...';
+    return;
+  }
+  const autoRotate = lcd.auto_rotate !== false;
+  const currentPage = Number(lcd.page ?? 0);
+  badge.className = 'badge ' + (autoRotate ? 'ok' : 'waiting');
+  badge.textContent = autoRotate ? 'Pindah Otomatis: AKTIF' : `Terkunci di Halaman ${currentPage + 1}`;
+
+  const pages = Array.isArray(lcd.pages) ? lcd.pages : [];
+  if (pages.length === 0) {
+    btnWrap.innerHTML = '<span class="relay-sub">Belum ada daftar halaman dari ESP32.</span>';
+    return;
+  }
+  btnWrap.innerHTML = pages.map((id, idx) => {
+    const label = PAGE_NAMES[id] || id;
+    const isActive = idx === currentPage;
+    const cls = isActive ? (autoRotate ? 'primary' : 'danger') : '';
+    const suffix = isActive ? (autoRotate ? ' • Aktif' : ' • Terkunci') : '';
+    return `<button class="${cls}" onclick="sendCmd('lcd_page','${idx}')">${idx + 1}. ${esc(label)}${suffix}</button>`;
+  }).join('');
+}
+
+function renderRelays(modules) {
+  const grid = document.getElementById('relayGrid');
+  const relayMod = (modules || []).find(m => m.type === 'relay_actuator' && Array.isArray(m.channels));
+  if (!relayMod) {
+    grid.innerHTML = '<div class="relay-sub">Modul relay belum tersedia dari ESP32.</div>';
+    return;
+  }
+  grid.innerHTML = relayMod.channels.map(ch => {
+    const isOn = !!ch.on;
+    return `<div class="relay-item ${isOn ? 'is-on' : ''}">
+      <div class="relay-top">
+        <div class="relay-name">CH${esc(ch.channel)}: ${esc(ch.name)}</div>
+        <span class="badge ${isOn ? 'ok' : 'waiting'}">${isOn ? 'ON' : 'OFF'}</span>
+      </div>
+      <div class="relay-sub">Pin: GPIO${esc(ch.pin)} &bull; ${relayMod.active_low ? 'Active-LOW' : 'Active-HIGH'}</div>
+      <button class="${isOn ? 'danger' : 'primary'}" onclick="sendCmd('relay','${esc(ch.channel)} ${isOn ? 'off' : 'on'}')">
+        ${isOn ? 'Matikan (OFF)' : 'Nyalakan (ON)'}
+      </button>
+    </div>`;
+  }).join('');
+}
+
+function renderModules(modules) {
+  const grid = document.getElementById('sensorsGrid');
+  const sensorOnly = (modules || []).filter(m => m.type !== 'relay_actuator');
+  if (sensorOnly.length === 0) {
+    grid.innerHTML = '<div class="card"><div class="card-title">Menunggu telemetri modul sensor dari ESP32...</div></div>';
+    return;
+  }
+  grid.innerHTML = sensorOnly.map(mod => {
+    const st = mod.status || (mod.healthy ? 'ok' : 'error');
+    const stLabel = st === 'ok' ? 'OK' : (st === 'waiting' ? 'Menunggu' : 'Error');
+    const r = mod.readings || {};
+    const metricHtml = Object.keys(r).map(k => {
+      const meta = LABELS[k] || [k, ''];
+      const val = (r[k] === null || r[k] === undefined) ? '--' : r[k];
+      return `<div class="metric">
+        <div class="m-label">${esc(meta[0])}</div>
+        <div class="m-val">${esc(val)}<span class="m-unit">${esc(meta[1])}</span></div>
+      </div>`;
+    }).join('');
+    const ago = (mod.last_update_sec_ago === null || mod.last_update_sec_ago === undefined)
+      ? 'belum ada' : (mod.last_update_sec_ago + ' dtk lalu');
+    return `<div class="card">
+      <div class="card-head">
+        <div class="card-title">${esc(mod.name || mod.id)}</div>
+        <span class="badge ${esc(st)}">${esc(stLabel)}</span>
+      </div>
+      <div class="metrics">${metricHtml}</div>
+      <div class="card-meta">
+        <span>ID: <code>${esc(mod.id)}</code></span>
+        <span>Pin: <code>GPIO${esc(mod.pin ?? '-')}</code></span>
+        ${mod.category ? `<span>Status: <b>${esc(mod.category)}</b></span>` : ''}
+        <span>Update: ${esc(ago)}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function loadPorts() {
+  try {
+    const res = await fetch('/api/ports', { cache: 'no-store' });
+    const data = await res.json();
+    const sel = document.getElementById('portSelect');
+    const prev = sel.value;
+    sel.innerHTML = '<option value="auto">auto (deteksi otomatis)</option>' +
+      (data.ports || []).map(p =>
+        `<option value="${esc(p.device)}">${esc(p.device)} — ${esc(p.description || 'Serial')}</option>`
+      ).join('');
+    if ([...sel.options].some(o => o.value === prev)) {
+      sel.value = prev;
+    } else if (data.port_config) {
+      sel.value = data.port_config;
+    }
+  } catch (err) {
+    // Abaikan saat server offline
+  }
+}
+
+async function reconnectUsb() {
+  const port = document.getElementById('portSelect').value;
+  try {
+    const res = await fetch('/api/reconnect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ port })
+    });
+    const data = await res.json();
+    logCmd(`POST /api/reconnect (${port}) -> HTTP ${res.status}`, data);
+    setTimeout(fetchStatus, 300);
+  } catch (err) {
+    logCmd('Gagal reconnect USB', String(err));
+  }
+}
+
+async function fetchStatus() {
+  const srvPill = document.getElementById('srvPill');
+  const srvText = document.getElementById('srvText');
+  const usbPill = document.getElementById('usbPill');
+  const usbText = document.getElementById('usbText');
+  try {
+    const res = await fetch('/api/status', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const srv = data.server || {};
+    const esp = data.esp32;
+
+    srvPill.classList.remove('offline');
+    srvText.textContent = 'Server Linux: Online';
+
+    if (srv.serial_connected) {
+      usbPill.classList.remove('offline', 'warn');
+      usbText.textContent = `USB ESP32: ${srv.active_port || 'Terhubung'}`;
+    } else if (srv.serial_disabled) {
+      usbPill.classList.remove('offline');
+      usbPill.classList.add('warn');
+      usbText.textContent = 'USB ESP32: Dinonaktifkan';
+    } else {
+      usbPill.classList.remove('warn');
+      usbPill.classList.add('offline');
+      usbText.textContent = 'USB ESP32: Terputus';
+    }
+
+    document.getElementById('usbErr').textContent = srv.serial_connected ? '' : (srv.last_error || '');
+    document.getElementById('sysPort').textContent = `${srv.active_port || srv.port_config || '-'} / ${srv.baudrate || 115200}`;
+    document.getElementById('sysTel').textContent = srv.last_telemetry_sec_ago !== null && srv.last_telemetry_sec_ago !== undefined
+      ? `${srv.last_telemetry_sec_ago} dtk lalu`
+      : 'Belum ada';
+
+    if (esp) {
+      document.getElementById('devName').textContent = `${esp.device || 'Hidroponik-ESP32'} — Server Linux`;
+      document.getElementById('sysLcd').textContent = esp.lcd && esp.lcd.detected
+        ? `${esp.lcd.address} (${esp.lcd.backlight ? 'ON' : 'OFF'}${esp.lcd.auto_backlight ? ' AUTO' : ''})`
+        : 'Tidak terdeteksi';
+      document.getElementById('sysUptime').textContent = fmtUptime(esp.uptime_sec || 0);
+      document.getElementById('sysHeap').textContent = Math.round((esp.free_heap || 0) / 1024) + ' KB';
+      document.getElementById('sysFw').textContent = 'v' + (esp.firmware || '-');
+      renderModules(esp.modules);
+      renderRelays(esp.modules);
+      renderLcdControls(esp.lcd);
+    }
+  } catch (err) {
+    srvPill.classList.add('offline');
+    srvText.textContent = 'Server Linux: Offline';
+  }
+}
+
+async function fetchLogs() {
+  try {
+    const res = await fetch('/api/logs?limit=40', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    const el = document.getElementById('serialLog');
+    const lines = (data.logs || []).map(item => {
+      const t = new Date((item.ts || 0) * 1000).toLocaleTimeString('id-ID');
+      return `[${t}] [${item.event}] ${item.message}`;
+    });
+    el.textContent = lines.length > 0 ? lines.join('\n') : 'Belum ada log serial.';
+    el.scrollTop = el.scrollHeight;
+  } catch (err) {
+    // Abaikan saat server offline
+  }
+}
+
+async function sendCmd(cmd, arg) {
+  try {
+    const res = await fetch('/api/command', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cmd, arg: arg || '' })
+    });
+    const data = await res.json();
+    logCmd(`POST /api/command (${cmd}${arg ? ' ' + arg : ''}) -> HTTP ${res.status}`, data);
+    if (cmd !== 'reboot') {
+      setTimeout(fetchStatus, 250);
+      setTimeout(fetchLogs, 250);
+    }
+  } catch (err) {
+    logCmd(`Gagal mengirim perintah '${cmd}'`, String(err));
+  }
+}
+
+function sendLcdMsg(e) {
+  e.preventDefault();
+  const val = document.getElementById('lcdText').value.trim();
+  if (!val) {
+    logCmd('Validasi', 'Masukkan teks yang ingin ditampilkan di LCD.');
+    return false;
+  }
+  sendCmd('lcd_msg', val);
+  return false;
+}
+
+function sendCustomCmd(e) {
+  e.preventDefault();
+  const cmd = document.getElementById('cmdName').value.trim();
+  const arg = document.getElementById('cmdArg').value.trim();
+  if (!cmd) {
+    logCmd('Validasi', 'Nama perintah tidak boleh kosong.');
+    return false;
+  }
+  sendCmd(cmd, arg);
+  return false;
+}
+
+function calPh(buf) {
+  if (confirm(`Pastikan probe pH sudah dicelupkan ke larutan buffer pH ${buf} dan stabil selama ~30 detik. Lanjutkan kalibrasi?`)) {
+    sendCmd('ph_cal', buf);
+  }
+}
+
+function calTank(mode) {
+  const label = mode === 'full' ? 'PENUH' : 'KOSONG';
+  if (confirm(`Gunakan jarak HC-SR04 saat ini sebagai batas tandon ${label}?`)) {
+    sendCmd('tank_cfg', mode);
+  }
+}
+
+function rebootEsp() {
+  if (confirm('Restart ESP32 sekarang?')) {
+    sendCmd('reboot', '');
+  }
+}
+
+loadPorts();
+fetchStatus();
+fetchLogs();
+setInterval(fetchStatus, 2000);
+setInterval(fetchLogs, 3000);
+</script>
+</body>
+</html>

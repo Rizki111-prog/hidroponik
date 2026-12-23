@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 660" width="1040" height="660" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <!-- Background -->
+  <rect width="1040" height="660" fill="#0b1220"/>
+  <g stroke="#162238" stroke-width="1">
+    <path d="M0 40H1040M0 80H1040M0 120H1040M0 160H1040M0 200H1040M0 240H1040M0 280H1040M0 320H1040M0 360H1040M0 400H1040M0 440H1040M0 480H1040M0 520H1040M0 560H1040M0 600H1040M0 640H1040"/>
+    <path d="M40 0V660M80 0V660M120 0V660M160 0V660M200 0V660M240 0V660M280 0V660M320 0V660M360 0V660M400 0V660M440 0V660M480 0V660M520 0V660M560 0V660M600 0V660M640 0V660M680 0V660M720 0V660M760 0V660M800 0V660M840 0V660M880 0V660M920 0V660M960 0V660M1000 0V660"/>
+  </g>
+
+  <!-- Title -->
+  <text x="520" y="36" text-anchor="middle" fill="#e2f5ee" font-size="20" font-weight="700" font-family="system-ui, sans-serif">Skema Rangkaian Modul 2 — Relay 4-Channel (SRD-05VDC-SL-C)</text>
+  <text x="520" y="58" text-anchor="middle" fill="#8bb5a6" font-size="13" font-family="system-ui, sans-serif">ESP32 DevKit V1  +  Relay 4-CH Active-LOW  +  Adaptor Eksternal 5V 2A (Disarankan)</text>
+
+  <!-- =================================================================== -->
+  <!-- ESP32 DevKit V1 (Left)                                              -->
+  <!-- =================================================================== -->
+  <g transform="translate(55, 110)">
+    <rect x="0" y="0" width="235" height="390" rx="14" fill="#111827" stroke="#34d399" stroke-width="2.5"/>
+    <rect x="42" y="22" width="150" height="96" rx="6" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="117" y="66" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="700">ESP-WROOM-32</text>
+    <text x="117" y="86" text-anchor="middle" fill="#94a3b8" font-size="10">Hidroponik Server</text>
+    <text x="117" y="142" text-anchor="middle" fill="#34d399" font-size="14" font-weight="700" font-family="system-ui, sans-serif">ESP32 DevKit V1</text>
+
+    <!-- Right-side active pins -->
+    <circle cx="235" cy="180" r="5" fill="#f97316"/>
+    <text x="223" y="184" text-anchor="end" fill="#fdba74" font-size="12" font-weight="700">3V3 / VIN (5V)</text>
+
+    <circle cx="235" cy="216" r="5" fill="#38bdf8"/>
+    <text x="223" y="220" text-anchor="end" fill="#7dd3fc" font-size="12" font-weight="700">GPIO25 (CH1)</text>
+
+    <circle cx="235" cy="252" r="5" fill="#22c55e"/>
+    <text x="223" y="256" text-anchor="end" fill="#86efac" font-size="12" font-weight="700">GPIO26 (CH2)</text>
+
+    <circle cx="235" cy="288" r="5" fill="#eab308"/>
+    <text x="223" y="292" text-anchor="end" fill="#fde047" font-size="12" font-weight="700">GPIO27 (CH3)</text>
+
+    <circle cx="235" cy="324" r="5" fill="#c084fc"/>
+    <text x="223" y="328" text-anchor="end" fill="#e9d5ff" font-size="12" font-weight="700">GPIO18 (CH4)</text>
+
+    <circle cx="235" cy="360" r="5" fill="#94a3b8"/>
+    <text x="223" y="364" text-anchor="end" fill="#cbd5e1" font-size="12" font-weight="700">GND</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- 4-Channel Relay Module SRD-05VDC-SL-C (Center)                      -->
+  <!-- =================================================================== -->
+  <g transform="translate(415, 95)">
+    <rect x="0" y="0" width="335" height="415" rx="12" fill="#132235" stroke="#38bdf8" stroke-width="2.5"/>
+    <text x="167" y="28" text-anchor="middle" fill="#e2f5ee" font-size="15" font-weight="700" font-family="system-ui, sans-serif">Modul Relay 4-Channel</text>
+    <text x="167" y="46" text-anchor="middle" fill="#7dd3fc" font-size="11" font-family="system-ui, sans-serif">SRD-05VDC-SL-C (Optocoupler, Active-LOW)</text>
+
+    <!-- 4 Blue Relay Cubes -->
+    <g transform="translate(132, 66)">
+      <rect x="0" y="0" width="182" height="58" rx="6" fill="#1d4ed8" stroke="#93c5fd" stroke-width="1.5"/>
+      <text x="91" y="24" text-anchor="middle" fill="#eff6ff" font-size="12" font-weight="700">RELAY 1 — Pompa Nutrisi</text>
+      <text x="91" y="44" text-anchor="middle" fill="#bfdbfe" font-size="10">NO | COM | NC  (10A 250VAC)</text>
+
+      <rect x="0" y="70" width="182" height="58" rx="6" fill="#1d4ed8" stroke="#93c5fd" stroke-width="1.5"/>
+      <text x="91" y="94" text-anchor="middle" fill="#eff6ff" font-size="12" font-weight="700">RELAY 2 — Pompa Sirkulasi</text>
+      <text x="91" y="114" text-anchor="middle" fill="#bfdbfe" font-size="10">NO | COM | NC  (10A 250VAC)</text>
+
+      <rect x="0" y="140" width="182" height="58" rx="6" fill="#1d4ed8" stroke="#93c5fd" stroke-width="1.5"/>
+      <text x="91" y="164" text-anchor="middle" fill="#eff6ff" font-size="12" font-weight="700">RELAY 3 — Grow Light</text>
+      <text x="91" y="184" text-anchor="middle" fill="#bfdbfe" font-size="10">NO | COM | NC  (10A 250VAC)</text>
+
+      <rect x="0" y="210" width="182" height="58" rx="6" fill="#1d4ed8" stroke="#93c5fd" stroke-width="1.5"/>
+      <text x="91" y="234" text-anchor="middle" fill="#eff6ff" font-size="12" font-weight="700">RELAY 4 — Kipas / Exhaust</text>
+      <text x="91" y="254" text-anchor="middle" fill="#bfdbfe" font-size="10">NO | COM | NC  (10A 250VAC)</text>
+    </g>
+
+    <!-- Left Control Header Pins -->
+    <circle cx="0" cy="195" r="5" fill="#f97316"/>
+    <text x="14" y="199" fill="#fdba74" font-size="12" font-weight="700">VCC</text>
+
+    <circle cx="0" cy="231" r="5" fill="#38bdf8"/>
+    <text x="14" y="235" fill="#7dd3fc" font-size="12" font-weight="700">IN1</text>
+
+    <circle cx="0" cy="267" r="5" fill="#22c55e"/>
+    <text x="14" y="271" fill="#86efac" font-size="12" font-weight="700">IN2</text>
+
+    <circle cx="0" cy="303" r="5" fill="#eab308"/>
+    <text x="14" y="307" fill="#fde047" font-size="12" font-weight="700">IN3</text>
+
+    <circle cx="0" cy="339" r="5" fill="#c084fc"/>
+    <text x="14" y="343" fill="#e9d5ff" font-size="12" font-weight="700">IN4</text>
+
+    <circle cx="0" cy="375" r="5" fill="#94a3b8"/>
+    <text x="14" y="379" fill="#cbd5e1" font-size="12" font-weight="700">GND</text>
+
+    <!-- JD-VCC Power Header (Bottom Right of Relay Board) -->
+    <rect x="132" y="346" width="182" height="54" rx="6" fill="#1e293b" stroke="#facc15" stroke-width="1.5" stroke-dasharray="4,2"/>
+    <text x="142" y="365" fill="#fde047" font-size="11" font-weight="700">Header JD-VCC (Lepas Jumper)</text>
+    <text x="142" y="382" fill="#fca5a5" font-size="11" font-weight="700">JD-VCC (+5V)  |  GND (-)</text>
+    <circle cx="335" cy="364" r="5" fill="#ef4444"/>
+    <circle cx="335" cy="388" r="5" fill="#94a3b8"/>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- External 5V 2A Power Supply (Right)                                 -->
+  <!-- =================================================================== -->
+  <g transform="translate(825, 340)">
+    <rect x="0" y="0" width="175" height="150" rx="12" fill="#17253a" stroke="#ef4444" stroke-width="2"/>
+    <text x="87" y="28" text-anchor="middle" fill="#fca5a5" font-size="14" font-weight="700" font-family="system-ui, sans-serif">Adaptor 5V 2A</text>
+    <text x="87" y="46" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="system-ui, sans-serif">Daya Koil Relay</text>
+    <text x="87" y="64" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="system-ui, sans-serif">(~320mA saat 4CH ON)</text>
+
+    <circle cx="0" cy="119" r="5" fill="#ef4444"/>
+    <text x="14" y="123" fill="#fca5a5" font-size="12" font-weight="700">+5V OUT</text>
+
+    <circle cx="0" cy="143" r="5" fill="#94a3b8"/>
+    <text x="14" y="147" fill="#cbd5e1" font-size="12" font-weight="700">GND (-)</text>
+  </g>
+
+  <!-- Safety Callout (Top Right) -->
+  <g transform="translate(805, 95)">
+    <rect x="0" y="0" width="195" height="215" rx="10" fill="#1f1722" stroke="#f87171" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="12" y="24" fill="#fca5a5" font-size="12" font-weight="700" font-family="system-ui, sans-serif">Catatan Penting Daya</text>
+    <text x="12" y="46" fill="#e2e8f0" font-size="11" font-family="system-ui, sans-serif">1. 4 relay aktif butuh</text>
+    <text x="24" y="62" fill="#e2e8f0" font-size="11" font-family="system-ui, sans-serif">~320mA @ 5V.</text>
+    <text x="12" y="84" fill="#e2e8f0" font-size="11" font-family="system-ui, sans-serif">2. Lepas jumper JD-VCC,</text>
+    <text x="24" y="100" fill="#e2e8f0" font-size="11" font-family="system-ui, sans-serif">suplai JD-VCC dari</text>
+    <text x="24" y="116" fill="#e2e8f0" font-size="11" font-family="system-ui, sans-serif">adaptor 5V 2A agar</text>
+    <text x="24" y="132" fill="#e2e8f0" font-size="11" font-family="system-ui, sans-serif">ESP32 tidak brownout.</text>
+    <text x="12" y="154" fill="#fde047" font-size="11" font-weight="700" font-family="system-ui, sans-serif">3. Hati-hati beban 220V</text>
+    <text x="24" y="170" fill="#fde047" font-size="11" font-family="system-ui, sans-serif">AC di terminal NO/COM!</text>
+    <text x="24" y="190" fill="#cbd5e1" font-size="10" font-family="system-ui, sans-serif">Uji dulu tanpa beban AC.</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- WIRES                                                               -->
+  <!-- =================================================================== -->
+  <path d="M290,290 L415,290" fill="none" stroke="#f97316" stroke-width="3"/>
+  <path d="M290,326 L415,326" fill="none" stroke="#38bdf8" stroke-width="3"/>
+  <path d="M290,362 L415,362" fill="none" stroke="#22c55e" stroke-width="3"/>
+  <path d="M290,398 L415,398" fill="none" stroke="#eab308" stroke-width="3"/>
+  <path d="M290,434 L415,434" fill="none" stroke="#c084fc" stroke-width="3"/>
+  <path d="M290,470 L415,470" fill="none" stroke="#94a3b8" stroke-width="3" stroke-dasharray="6,4"/>
+  <text x="352" y="486" text-anchor="middle" fill="#94a3b8" font-size="9">(opsional jika isolasi penuh)</text>
+
+  <!-- External 5V -> JD-VCC / GND -->
+  <path d="M750,459 L825,459" fill="none" stroke="#ef4444" stroke-width="3"/>
+  <path d="M750,483 L825,483" fill="none" stroke="#94a3b8" stroke-width="3"/>
+
+  <!-- Legend Bar -->
+  <g transform="translate(55, 565)">
+    <rect x="0" y="0" width="945" height="62" rx="10" fill="#111d2f" stroke="#253854" stroke-width="1.5"/>
+    <text x="20" y="25" fill="#e2f5ee" font-size="12" font-weight="700" font-family="system-ui, sans-serif">Pin Kontrol:</text>
+    <text x="115" y="25" fill="#7dd3fc" font-size="12">IN1 = GPIO25</text>
+    <text x="240" y="25" fill="#86efac" font-size="12">IN2 = GPIO26</text>
+    <text x="365" y="25" fill="#fde047" font-size="12">IN3 = GPIO27</text>
+    <text x="490" y="25" fill="#e9d5ff" font-size="12">IN4 = GPIO18</text>
+    <text x="615" y="25" fill="#fdba74" font-size="12">VCC = 3V3 (atau 5V)</text>
+    <text x="20" y="48" fill="#94a3b8" font-size="11" font-family="system-ui, sans-serif">Tips: Jika memakai 1 adaptor 5V 2A untuk ESP32 (VIN) + Relay (jumper JD-VCC terpasang), sambungkan GND bersama.</text>
+  </g>
+</svg>

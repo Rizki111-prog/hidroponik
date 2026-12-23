@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 660" width="1020" height="660" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <defs>
+    <marker id="dot-red" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6">
+      <circle cx="4" cy="4" r="3" fill="#ef4444"/>
+    </marker>
+    <marker id="dot-orange" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6">
+      <circle cx="4" cy="4" r="3" fill="#f97316"/>
+    </marker>
+    <marker id="dot-black" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6">
+      <circle cx="4" cy="4" r="3" fill="#94a3b8"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1020" height="660" fill="#0b1220"/>
+  <g stroke="#162238" stroke-width="1">
+    <path d="M0 40H1020M0 80H1020M0 120H1020M0 160H1020M0 200H1020M0 240H1020M0 280H1020M0 320H1020M0 360H1020M0 400H1020M0 440H1020M0 480H1020M0 520H1020M0 560H1020M0 600H1020M0 640H1020"/>
+    <path d="M40 0V660M80 0V660M120 0V660M160 0V660M200 0V660M240 0V660M280 0V660M320 0V660M360 0V660M400 0V660M440 0V660M480 0V660M520 0V660M560 0V660M600 0V660M640 0V660M680 0V660M720 0V660M760 0V660M800 0V660M840 0V660M880 0V660M920 0V660M960 0V660M1000 0V660"/>
+  </g>
+
+  <!-- Title -->
+  <text x="510" y="38" text-anchor="middle" fill="#e2f5ee" font-size="20" font-weight="700" font-family="system-ui, sans-serif">Skema Rangkaian IoT Hidroponik — Modul 1</text>
+  <text x="510" y="60" text-anchor="middle" fill="#8bb5a6" font-size="13" font-family="system-ui, sans-serif">ESP32 DevKit V1  +  LCD 1602 I2C Backpack  +  DHT22 / AM2302</text>
+
+  <!-- =================================================================== -->
+  <!-- DHT22 / AM2302 (Left)                                               -->
+  <!-- =================================================================== -->
+  <g transform="translate(45, 130)">
+    <rect x="0" y="0" width="215" height="250" rx="12" fill="#132235" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="14" y="14" width="187" height="118" rx="8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+    <!-- Sensor grille -->
+    <g stroke="#64748b" stroke-width="2">
+      <line x1="34" y1="30" x2="181" y2="30"/>
+      <line x1="34" y1="44" x2="181" y2="44"/>
+      <line x1="34" y1="58" x2="181" y2="58"/>
+      <line x1="34" y1="72" x2="181" y2="72"/>
+      <line x1="34" y1="86" x2="181" y2="86"/>
+      <line x1="34" y1="100" x2="181" y2="100"/>
+      <line x1="34" y1="114" x2="181" y2="114"/>
+      <line x1="56" y1="24" x2="56" y2="120"/>
+      <line x1="108" y1="24" x2="108" y2="120"/>
+      <line x1="158" y1="24" x2="158" y2="120"/>
+    </g>
+    <text x="107" y="156" text-anchor="middle" fill="#e2f5ee" font-size="14" font-weight="700" font-family="system-ui, sans-serif">DHT22 / AM2302</text>
+    <text x="107" y="174" text-anchor="middle" fill="#7dd3fc" font-size="11" font-family="system-ui, sans-serif">Modul PCB 3-Pin (Pull-up internal)</text>
+
+    <!-- Pins on right edge of DHT22 -->
+    <circle cx="215" cy="194" r="5" fill="#f97316"/>
+    <text x="200" y="198" text-anchor="end" fill="#fdba74" font-size="12" font-weight="700">VCC (+)</text>
+
+    <circle cx="215" cy="218" r="5" fill="#22c55e"/>
+    <text x="200" y="222" text-anchor="end" fill="#86efac" font-size="12" font-weight="700">DATA (OUT)</text>
+
+    <circle cx="215" cy="240" r="5" fill="#94a3b8"/>
+    <text x="200" y="244" text-anchor="end" fill="#cbd5e1" font-size="12" font-weight="700">GND (-)</text>
+  </g>
+
+  <!-- Callout: 4-pin bare DHT22 pull-up resistor -->
+  <g transform="translate(45, 420)">
+    <rect x="0" y="0" width="235" height="120" rx="10" fill="#17253a" stroke="#facc15" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="12" y="22" fill="#fde047" font-size="12" font-weight="700" font-family="system-ui, sans-serif">Catatan DHT22 4-Pin (Tanpa PCB)</text>
+    <text x="12" y="42" fill="#cbd5e1" font-size="11" font-family="system-ui, sans-serif">Pin 1: VCC (3.3V)</text>
+    <text x="12" y="58" fill="#cbd5e1" font-size="11" font-family="system-ui, sans-serif">Pin 2: DATA -> GPIO4</text>
+    <text x="12" y="74" fill="#cbd5e1" font-size="11" font-family="system-ui, sans-serif">Pin 3: NC (tidak dipakai)</text>
+    <text x="12" y="90" fill="#cbd5e1" font-size="11" font-family="system-ui, sans-serif">Pin 4: GND</text>
+    <text x="12" y="108" fill="#86efac" font-size="11" font-weight="700" font-family="system-ui, sans-serif">Pasang resistor 10kΩ (VCC - DATA)</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- ESP32 DevKit V1 (Center)                                            -->
+  <!-- =================================================================== -->
+  <g transform="translate(390, 108)">
+    <!-- PCB -->
+    <rect x="0" y="0" width="220" height="390" rx="14" fill="#111827" stroke="#34d399" stroke-width="2.5"/>
+    <!-- RF Shield -->
+    <rect x="36" y="24" width="148" height="118" rx="6" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="110" y="78" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="700">ESP-WROOM-32</text>
+    <text x="110" y="98" text-anchor="middle" fill="#94a3b8" font-size="10">WiFi + BLE SoC</text>
+
+    <!-- Labels inside PCB -->
+    <text x="110" y="180" text-anchor="middle" fill="#34d399" font-size="15" font-weight="700" font-family="system-ui, sans-serif">ESP32 DevKit V1</text>
+    <text x="110" y="198" text-anchor="middle" fill="#6ee7b7" font-size="10" font-family="system-ui, sans-serif">Server Hidroponik (30-Pin)</text>
+
+    <!-- Buttons & USB -->
+    <rect x="44" y="346" width="24" height="16" rx="3" fill="#475569"/>
+    <text x="56" y="374" text-anchor="middle" fill="#94a3b8" font-size="9">EN</text>
+    <rect x="152" y="346" width="24" height="16" rx="3" fill="#475569"/>
+    <text x="164" y="374" text-anchor="middle" fill="#94a3b8" font-size="9">BOOT</text>
+    <rect x="86" y="368" width="48" height="22" rx="4" fill="#64748b" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="110" y="383" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="700">USB</text>
+
+    <!-- Left-side active pins -->
+    <!-- 3V3 -->
+    <circle cx="0" cy="216" r="5" fill="#f97316"/>
+    <text x="12" y="220" fill="#fdba74" font-size="12" font-weight="700">3V3</text>
+
+    <!-- GND (left, for DHT22) -->
+    <circle cx="0" cy="260" r="5" fill="#94a3b8"/>
+    <text x="12" y="264" fill="#cbd5e1" font-size="12" font-weight="700">GND</text>
+
+    <!-- VIN / 5V (power rail note - routed bottom right for LCD) -->
+    <circle cx="0" cy="304" r="5" fill="#ef4444"/>
+    <text x="12" y="308" fill="#fca5a5" font-size="12" font-weight="700">VIN (5V)</text>
+
+    <!-- Reserved analog hint -->
+    <text x="12" y="130" fill="#475569" font-size="9">ADC1:</text>
+    <text x="12" y="142" fill="#475569" font-size="9">G32-35</text>
+
+    <!-- Right-side active pins -->
+    <!-- GPIO22 (SCL) -->
+    <circle cx="220" cy="216" r="5" fill="#eab308"/>
+    <text x="208" y="220" text-anchor="end" fill="#fde047" font-size="12" font-weight="700">GPIO22 (SCL)</text>
+
+    <!-- GPIO21 (SDA) -->
+    <circle cx="220" cy="250" r="5" fill="#38bdf8"/>
+    <text x="208" y="254" text-anchor="end" fill="#7dd3fc" font-size="12" font-weight="700">GPIO21 (SDA)</text>
+
+    <!-- GND (right, for LCD) -->
+    <circle cx="220" cy="284" r="5" fill="#94a3b8"/>
+    <text x="208" y="288" text-anchor="end" fill="#cbd5e1" font-size="12" font-weight="700">GND</text>
+
+    <!-- GPIO4 (DHT22 DATA) -->
+    <circle cx="220" cy="318" r="5" fill="#22c55e"/>
+    <text x="208" y="322" text-anchor="end" fill="#86efac" font-size="12" font-weight="700">GPIO4 (DATA)</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- LCD 1602 + I2C Backpack (Right)                                     -->
+  <!-- =================================================================== -->
+  <g transform="translate(745, 130)">
+    <rect x="0" y="0" width="235" height="250" rx="12" fill="#132235" stroke="#34d399" stroke-width="2"/>
+    <!-- Screen area -->
+    <rect x="16" y="18" width="203" height="82" rx="6" fill="#065f46" stroke="#10b981" stroke-width="2"/>
+    <text x="26" y="50" fill="#a7f3d0" font-size="15" font-weight="700">Suhu: 26.5°C</text>
+    <text x="26" y="78" fill="#a7f3d0" font-size="15" font-weight="700">Lemb: 68.2%</text>
+
+    <!-- Backpack hint -->
+    <rect x="16" y="114" width="203" height="54" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="1"/>
+    <text x="117" y="135" text-anchor="middle" fill="#e2f5ee" font-size="12" font-weight="700" font-family="system-ui, sans-serif">LCD 1602 + Backpack I2C</text>
+    <text x="117" y="153" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="system-ui, sans-serif">Alamat: 0x27 / 0x3F (PCF8574) • Trimpot</text>
+
+    <!-- Pins on left edge -->
+    <circle cx="0" cy="184" r="5" fill="#94a3b8"/>
+    <text x="14" y="188" fill="#cbd5e1" font-size="12" font-weight="700">GND</text>
+
+    <circle cx="0" cy="204" r="5" fill="#ef4444"/>
+    <text x="14" y="208" fill="#fca5a5" font-size="12" font-weight="700">VCC (5V)</text>
+
+    <circle cx="0" cy="224" r="5" fill="#38bdf8"/>
+    <text x="14" y="228" fill="#7dd3fc" font-size="12" font-weight="700">SDA</text>
+
+    <circle cx="0" cy="244" r="5" fill="#eab308"/>
+    <text x="14" y="248" fill="#fde047" font-size="12" font-weight="700">SCL</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- WIRES (orthogonal, color-coded)                                     -->
+  <!-- =================================================================== -->
+
+  <!-- DHT22 VCC -> ESP32 3V3 (Orange) -->
+  <path d="M260,324 L390,324" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="325" y="317" text-anchor="middle" fill="#fdba74" font-size="10" font-weight="700">3.3V</text>
+
+  <!-- DHT22 GND -> ESP32 GND left (Slate) -->
+  <path d="M260,370 L338,370 L338,368 L390,368" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="325" y="384" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="700">GND</text>
+
+  <!-- DHT22 DATA -> ESP32 GPIO4 (routed cleanly below PCB to avoid overlap) (Green) -->
+  <path d="M260,348 L302,348 L302,520 L652,520 L652,426 L610,426" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="422" y="509" width="136" height="20" rx="5" fill="#0b1220" stroke="#22c55e" stroke-width="1"/>
+  <text x="490" y="523" text-anchor="middle" fill="#86efac" font-size="10" font-weight="700">DHT22 DATA → GPIO4</text>
+
+  <!-- ESP32 VIN(5V) -> LCD VCC(5V) (routed below PCB cleanly) (Red) -->
+  <path d="M390,412 L362,412 L362,548 L708,548 L708,334 L745,334" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="470" y="537" width="128" height="20" rx="5" fill="#0b1220" stroke="#ef4444" stroke-width="1"/>
+  <text x="534" y="551" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="700">LCD VCC ← VIN (5V)</text>
+
+  <!-- ESP32 GND right -> LCD GND (Slate) -->
+  <path d="M610,392 L674,392 L674,314 L745,314" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="710" y="307" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="700">GND</text>
+
+  <!-- ESP32 GPIO21 (SDA) -> LCD SDA (Cyan) -->
+  <path d="M610,358 L726,358 L726,354 L745,354" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="668" y="351" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="700">SDA</text>
+
+  <!-- ESP32 GPIO22 (SCL) -> LCD SCL (Yellow) -->
+  <path d="M610,324 L692,324 L692,374 L745,374" fill="none" stroke="#eab308" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="646" y="317" text-anchor="middle" fill="#fde047" font-size="10" font-weight="700">SCL</text>
+
+  <!-- Optional I2C Logic Level Shifter note (Right bottom) -->
+  <g transform="translate(745, 420)">
+    <rect x="0" y="0" width="235" height="120" rx="10" fill="#17253a" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="12" y="22" fill="#7dd3fc" font-size="12" font-weight="700" font-family="system-ui, sans-serif">Tips Keamanan I2C (Opsional)</text>
+    <text x="12" y="42" fill="#cbd5e1" font-size="11" font-family="system-ui, sans-serif">LCD 1602 perlu 5V agar kontras</text>
+    <text x="12" y="58" fill="#cbd5e1" font-size="11" font-family="system-ui, sans-serif">terang. Untuk proteksi jangka</text>
+    <text x="12" y="74" fill="#cbd5e1" font-size="11" font-family="system-ui, sans-serif">panjang GPIO ESP32 (3.3V), pakai</text>
+    <text x="12" y="90" fill="#cbd5e1" font-size="11" font-family="system-ui, sans-serif">I2C Logic Level Shifter 3.3V↔5V</text>
+    <text x="12" y="108" fill="#fde047" font-size="11" font-weight="700" font-family="system-ui, sans-serif">pada jalur SDA &amp; SCL.</text>
+  </g>
+
+  <!-- Legend Bar (Bottom) -->
+  <g transform="translate(45, 582)">
+    <rect x="0" y="0" width="935" height="54" rx="10" fill="#111d2f" stroke="#253854" stroke-width="1.5"/>
+    <line x1="20" y1="27" x2="54" y2="27" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
+    <text x="62" y="31" fill="#fca5a5" font-size="12">5V (VIN)</text>
+
+    <line x1="150" y1="27" x2="184" y2="27" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
+    <text x="192" y="31" fill="#fdba74" font-size="12">3.3V</text>
+
+    <line x1="258" y1="27" x2="292" y2="27" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+    <text x="300" y="31" fill="#cbd5e1" font-size="12">GND</text>
+
+    <line x1="362" y1="27" x2="396" y2="27" stroke="#22c55e" stroke-width="4" stroke-linecap="round"/>
+    <text x="404" y="31" fill="#86efac" font-size="12">DHT22 DATA (GPIO4)</text>
+
+    <line x1="566" y1="27" x2="600" y2="27" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+    <text x="608" y="31" fill="#7dd3fc" font-size="12">I2C SDA (GPIO21)</text>
+
+    <line x1="752" y1="27" x2="786" y2="27" stroke="#eab308" stroke-width="4" stroke-linecap="round"/>
+    <text x="794" y="31" fill="#fde047" font-size="12">I2C SCL (GPIO22)</text>
+  </g>
+</svg>

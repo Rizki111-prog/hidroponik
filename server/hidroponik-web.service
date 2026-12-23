@@ -1,0 +1,18 @@
+[Unit]
+Description=Hidroponik ESP32 External Web Server (FastAPI + USB Serial)
+After=network.target
+
+[Service]
+Type=simple
+User=rizki
+WorkingDirectory=/home/rizki/Documents/project hidroponik/server
+Environment="SERIAL_PORT=auto"
+Environment="SERIAL_BAUD=115200"
+Environment="HOST=0.0.0.0"
+Environment="PORT=8000"
+ExecStart=/home/rizki/Documents/project hidroponik/server/.venv/bin/uvicorn app:app --host 0.0.0.0 --port 8000
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
