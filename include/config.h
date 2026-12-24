@@ -6,7 +6,7 @@
 // Identitas Perangkat
 // =============================================================================
 constexpr const char* DEVICE_NAME = "Hidroponik-ESP32";
-constexpr const char* FIRMWARE_VERSION = "0.9.0";
+constexpr const char* FIRMWARE_VERSION = "0.9.1";
 
 // =============================================================================
 // Konfigurasi Komunikasi Dual: USB Serial & WiFi TCP (ESP32 <-> Server Linux)
@@ -16,6 +16,7 @@ constexpr unsigned long TELEMETRY_INTERVAL_MS = 2000;   // Kirim telemetri NDJSO
 constexpr unsigned long SERVER_LINK_TIMEOUT_MS = 12000; // Status "Server: Online" jika ada perintah/ping
 
 constexpr uint16_t WIFI_TCP_PORT = 8888;
+constexpr uint16_t OTA_PORT = 3232;
 constexpr const char* WIFI_MDNS_HOST = "hidroponik";
 constexpr unsigned long WIFI_RECONNECT_INTERVAL_MS = 10000;
 constexpr const char* WIFI_NVS_NAMESPACE = "wifi_cfg";

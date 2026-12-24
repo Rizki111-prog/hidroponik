@@ -4,12 +4,20 @@
 #include <vector>
 #include "config.h"
 
-WifiLink::WifiLink(uint16_t tcpPort, const char* mdnsHost, unsigned long reconnectIntervalMs)
+WifiLink::WifiLink(uint16_t tcpPort,
+                   uint16_t otaPort,
+                   const char* mdnsHost,
+                   unsigned long reconnectIntervalMs)
     : tcpPort_(tcpPort),
+      otaPort_(otaPort),
       mdnsHost_(mdnsHost),
       reconnectIntervalMs_(reconnectIntervalMs),
       server_(tcpPort) {
     tcpRxBuf_.reserve(256);
+}
+
+void WifiLink::setOtaDisplayCallback(OtaDisplayCallback cb) {
+    otaDisplayCb_ = std::move(cb);
 }
 
 void WifiLink::loadCredentials() {
@@ -17,10 +25,12 @@ void WifiLink::loadCredentials() {
     if (prefs.begin(WIFI_NVS_NAMESPACE, true)) {
         ssid_ = prefs.getString("ssid", "");
         password_ = prefs.getString("password", "");
+        otaPassword_ = prefs.getString("ota_pass", "");
         prefs.end();
     } else {
         ssid_ = "";
         password_ = "";
+        otaPassword_ = "";
     }
 }
 
@@ -38,17 +48,62 @@ void WifiLink::begin() {
     }
 }
 
+void WifiLink::configureOta() {
+    ArduinoOTA.setPort(otaPort_);
+    ArduinoOTA.setHostname(mdnsHost_);
+    if (otaPassword_.length() > 0) {
+        ArduinoOTA.setPassword(otaPassword_.c_str());
+    } else {
+        ArduinoOTA.setPassword(static_cast<const char*>(nullptr));
+    }
+
+    ArduinoOTA.onStart([this]() {
+        lastOtaPct_ = 999;
+        if (client_) {
+            client_.stop();
+        }
+        if (otaDisplayCb_) {
+            otaDisplayCb_("OTA Update...", "Jangan matikan!");
+        }
+    });
+
+    ArduinoOTA.onProgress([this](unsigned int progress, unsigned int total) {
+        if (total == 0) {
+            return;
+        }
+        unsigned int pct = (progress * 100U) / total;
+        if (lastOtaPct_ == 999 || pct == 100 || pct >= lastOtaPct_ + 10) {
+            lastOtaPct_ = pct;
+            if (otaDisplayCb_) {
+                otaDisplayCb_("OTA Uploading", String("Progres: ") + pct + "%");
+            }
+        }
+    });
+
+    ArduinoOTA.onEnd([this]() {
+        if (otaDisplayCb_) {
+            otaDisplayCb_("OTA Selesai!", "Restart ESP32...");
+        }
+    });
+
+    ArduinoOTA.onError([this](ota_error_t error) {
+        if (otaDisplayCb_) {
+            otaDisplayCb_("OTA Gagal!", String("Kode err: ") + static_cast<int>(error));
+        }
+    });
+}
+
 void WifiLink::startNetworkServices() {
     if (!serverRunning_) {
         server_.begin(tcpPort_);
         server_.setNoDelay(true);
         serverRunning_ = true;
     }
-    if (!mdnsRunning_) {
-        if (MDNS.begin(mdnsHost_)) {
-            MDNS.addService("hidroponik", "tcp", tcpPort_);
-            mdnsRunning_ = true;
-        }
+    if (!otaRunning_) {
+        configureOta();
+        ArduinoOTA.begin();
+        MDNS.addService("hidroponik", "tcp", tcpPort_);
+        otaRunning_ = true;
     }
 }
 
@@ -61,9 +116,9 @@ void WifiLink::stopNetworkServices() {
         server_.stop();
         serverRunning_ = false;
     }
-    if (mdnsRunning_) {
-        MDNS.end();
-        mdnsRunning_ = false;
+    if (otaRunning_) {
+        ArduinoOTA.end();
+        otaRunning_ = false;
     }
     justConnected_ = false;
 }
@@ -86,6 +141,10 @@ void WifiLink::loop() {
             lastReconnectAttemptMs_ = millis();
         }
         return;
+    }
+
+    if (otaRunning_) {
+        ArduinoOTA.handle();
     }
 
     if (serverRunning_) {
@@ -188,6 +247,33 @@ void WifiLink::clearCredentials() {
     WiFi.disconnect(true, false);
 }
 
+bool WifiLink::setOtaPassword(const String& password) {
+    if (password.length() > 64) {
+        return false;
+    }
+    Preferences prefs;
+    if (!prefs.begin(WIFI_NVS_NAMESPACE, false)) {
+        return false;
+    }
+    if (password.length() == 0) {
+        prefs.remove("ota_pass");
+    } else {
+        prefs.putString("ota_pass", password);
+    }
+    prefs.end();
+
+    otaPassword_ = password;
+    if (otaRunning_) {
+        ArduinoOTA.end();
+        otaRunning_ = false;
+        configureOta();
+        ArduinoOTA.begin();
+        MDNS.addService("hidroponik", "tcp", tcpPort_);
+        otaRunning_ = true;
+    }
+    return true;
+}
+
 int WifiLink::scanNetworks(JsonArray& outArray) {
     struct NetInfo {
         String ssid;
@@ -259,6 +345,14 @@ bool WifiLink::hasCredentials() const {
     return ssid_.length() > 0;
 }
 
+bool WifiLink::isOtaReady() const {
+    return otaRunning_;
+}
+
+bool WifiLink::hasOtaPassword() const {
+    return otaPassword_.length() > 0;
+}
+
 String WifiLink::getSsid() const {
     return ssid_;
 }
@@ -279,6 +373,10 @@ int32_t WifiLink::getRssi() const {
 
 uint16_t WifiLink::getTcpPort() const {
     return tcpPort_;
+}
+
+uint16_t WifiLink::getOtaPort() const {
+    return otaPort_;
 }
 
 const char* WifiLink::getHostname() const {
@@ -302,6 +400,9 @@ void WifiLink::appendToJson(JsonObject& obj) const {
         obj["rssi"] = nullptr;
     }
     obj["port"] = tcpPort_;
+    obj["ota_ready"] = otaRunning_;
+    obj["ota_port"] = otaPort_;
+    obj["ota_protected"] = hasOtaPassword();
     obj["hostname"] = mdnsHost_;
     obj["mac"] = getMac();
 }

@@ -252,7 +252,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         doc["id"] = reqId;
     }
     doc["cmd"] = cmd;
-    if (arg.length() > 0 && cmd != "wifi_cfg") {
+    if (arg.length() > 0 && cmd != "wifi_cfg" && cmd != "ota_pass") {
         doc["arg"] = arg;
     }
 
@@ -284,6 +284,7 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         list.add("wifi_scan - Pindai daftar jaringan WiFi sekitar");
         list.add("wifi_cfg <ssid>|<password> - Simpan & sambungkan ESP32 ke WiFi router");
         list.add("wifi_reset - Hapus konfigurasi WiFi tersimpan di NVS");
+        list.add("ota_pass <password|clear> - Atur atau hapus password upload OTA WiFi");
         list.add("i2c_scan - Pindai alamat perangkat pada bus I2C");
         list.add("reboot - Restart ESP32");
         emitJson(doc, replyCh);
@@ -363,6 +364,29 @@ void SerialBridge::executeCommand(const String& reqId, const String& cmd, const 
         JsonObject wifiObj = doc["wifi"].to<JsonObject>();
         wifi_.appendToJson(wifiObj);
         doc["message"] = "Konfigurasi WiFi dihapus dari NVS.";
+        emitJson(doc, replyCh);
+        sendTelemetry();
+        return;
+    }
+
+    if (cmd == "ota_pass") {
+        if (arg.length() == 0) {
+            doc["ok"] = false;
+            doc["error"] = "Format: ota_pass <password|clear>.";
+            emitJson(doc, replyCh);
+            return;
+        }
+        String lower = arg;
+        lower.toLowerCase();
+        String newPass = (lower == "clear" || lower == "none" || lower == "reset") ? "" : arg;
+        bool ok = wifi_.setOtaPassword(newPass);
+        doc["ok"] = ok;
+        doc["ota_protected"] = wifi_.hasOtaPassword();
+        doc["message"] = ok
+            ? (newPass.length() > 0
+                   ? "Password OTA berhasil disimpan ke NVS."
+                   : "Password OTA dihapus (mode tanpa password).")
+            : "Gagal menyimpan password OTA (maks. 64 karakter).";
         emitJson(doc, replyCh);
         sendTelemetry();
         return;

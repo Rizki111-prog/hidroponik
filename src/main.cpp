@@ -56,7 +56,7 @@ LcdManager lcdManager(
     LCD_I2C_ADDR_FALLBACK,
     LCD_ROTATE_INTERVAL_MS);
 
-WifiLink wifiLink(WIFI_TCP_PORT, WIFI_MDNS_HOST, WIFI_RECONNECT_INTERVAL_MS);
+WifiLink wifiLink(WIFI_TCP_PORT, OTA_PORT, WIFI_MDNS_HOST, WIFI_RECONNECT_INTERVAL_MS);
 
 SerialBridge serialBridge(
     sensorManager,
@@ -88,13 +88,16 @@ void setup() {
     sensorManager.registerModule(&relayModule);
     sensorManager.beginAll();
 
-    // 3. Mulai WiFi Station + TCP server (jika kredensial tersimpan di NVS)
+    // 3. Mulai WiFi Station + TCP server + ArduinoOTA (jika kredensial tersimpan di NVS)
+    wifiLink.setOtaDisplayCallback([](const String& l1, const String& l2) {
+        lcdManager.showLines(l1, l2);
+    });
     wifiLink.begin();
 
     // 4. Mulai protokol komunikasi NDJSON ke server Linux (USB Serial & WiFi TCP)
     serialBridge.begin();
     buzzerModule.playBoot();
-    lcdManager.showTemporaryMessage("Hidroponik v0.9", "USB + WiFi Siap", 2500);
+    lcdManager.showTemporaryMessage("Hidroponik v0.91", "USB+WiFi+OTA OK", 2500);
 }
 
 void loop() {
