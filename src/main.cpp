@@ -87,6 +87,10 @@ void setup() {
     sensorManager.registerModule(&ultrasonicModule);
     sensorManager.registerModule(&relayModule);
     sensorManager.beginAll();
+    if (ds18b20Module.isHealthy()) {
+        tdsModule.setWaterTemperature(ds18b20Module.getWaterTempC());
+        tdsModule.forceRead();
+    }
 
     // 3. Mulai WiFi Station + TCP server + ArduinoOTA (jika kredensial tersimpan di NVS)
     wifiLink.setOtaDisplayCallback([](const String& l1, const String& l2) {
@@ -97,11 +101,14 @@ void setup() {
     // 4. Mulai protokol komunikasi NDJSON ke server Linux (USB Serial & WiFi TCP)
     serialBridge.begin();
     buzzerModule.playBoot();
-    lcdManager.showTemporaryMessage("Hidroponik v0.91", "USB+WiFi+OTA OK", 2500);
+    lcdManager.showTemporaryMessage("Hidroponik v0.92", "USB+WiFi+OTA OK", 2500);
 }
 
 void loop() {
     buzzerModule.update();
+    if (ds18b20Module.isHealthy()) {
+        tdsModule.setWaterTemperature(ds18b20Module.getWaterTempC());
+    }
     sensorManager.updateAll();
     lcdManager.updateAutoBacklight(ultrasonicModule.isObjectDetected(), ULTRASONIC_PRESENCE_HOLD_MS);
     serialBridge.loop();

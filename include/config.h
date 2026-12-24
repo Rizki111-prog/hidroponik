@@ -6,7 +6,7 @@
 // Identitas Perangkat
 // =============================================================================
 constexpr const char* DEVICE_NAME = "Hidroponik-ESP32";
-constexpr const char* FIRMWARE_VERSION = "0.9.1";
+constexpr const char* FIRMWARE_VERSION = "0.9.2";
 
 // =============================================================================
 // Konfigurasi Komunikasi Dual: USB Serial & WiFi TCP (ESP32 <-> Server Linux)

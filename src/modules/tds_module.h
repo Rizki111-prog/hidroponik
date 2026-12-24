@@ -6,9 +6,10 @@
 /**
  * Modul 5: Sensor TDS / EC Air Nutrisi (TDS Meter V1.0).
  * - Output analog 0 - 2.3V aman langsung masuk ke ADC1 ESP32 (GPIO32).
- * - Menggunakan analogReadMilliVolts() dengan filter trimmed-mean 15 sampel.
- * - Menggunakan rumus kompensasi suhu standar TDS Meter V1.0.
- * - Mendukung kalibrasi 1-titik (faktor K) yang disimpan permanen di NVS.
+ * - Menggunakan analogReadMilliVolts() dengan filter trimmed-mean 21 sampel.
+ * - Mendukung kompensasi suhu air real-time dari sensor DS18B20.
+ * - Mendukung kalibrasi 1-titik (faktor K) rata-rata 5 burst (105 sampel)
+ *   yang disimpan permanen dan diverifikasi baca-balik di NVS.
  */
 class TdsModule : public SensorModule {
 public:
@@ -26,6 +27,9 @@ public:
     void toJson(JsonObject obj) const override;
     void formatLcdLines(String& line1, String& line2) const override;
 
+    // Pasok suhu air aktual dari DS18B20 untuk kompensasi TDS (~2%/°C)
+    void setWaterTemperature(float tempC);
+
     // Kalibrasi dengan larutan standar TDS (mis. 342 ppm, 707 ppm, 1000 ppm)
     bool calibratePpm(float referencePpm);
     void resetCalibration();
@@ -38,15 +42,17 @@ public:
 
 private:
     bool performRead();
-    float sampleAdcMillivolts() const;
+    float sampleAdcMillivolts(size_t sampleCount = 21, size_t trimCount = 4) const;
     float computeRawTdsPpm(float voltage) const;
     void loadCalibration();
-    void saveCalibration() const;
+    bool saveCalibration() const;
 
     uint8_t pin_;
     unsigned long readIntervalMs_;
     float defaultKFactor_;
+    float defaultTempC_;
     float tempC_;
+    bool usingLiveTemp_ = false;
 
     float kFactor_;
     float voltage_ = 0.0f;

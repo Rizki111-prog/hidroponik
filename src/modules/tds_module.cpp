@@ -5,8 +5,8 @@
 #include <cmath>
 
 namespace {
-constexpr size_t SAMPLE_COUNT = 15;
-constexpr size_t TRIM_COUNT = 3; // Buang 3 terendah & 3 tertinggi
+constexpr size_t MAX_SAMPLES = 25;
+constexpr size_t CAL_BURSTS = 5;
 constexpr const char* NVS_NAMESPACE = "tds_cal";
 
 float round1(float value) {
@@ -29,6 +29,7 @@ TdsModule::TdsModule(uint8_t pin,
     : pin_(pin),
       readIntervalMs_(readIntervalMs),
       defaultKFactor_(defaultKFactor),
+      defaultTempC_(defaultTempC),
       tempC_(defaultTempC),
       kFactor_(defaultKFactor) {}
 
@@ -38,6 +39,13 @@ const char* TdsModule::getId() const {
 
 const char* TdsModule::getName() const {
     return "Sensor TDS Nutrisi (TDS v1.0)";
+}
+
+void TdsModule::setWaterTemperature(float tempC) {
+    if (!std::isnan(tempC) && tempC >= 5.0f && tempC <= 55.0f) {
+        tempC_ = tempC;
+        usingLiveTemp_ = true;
+    }
 }
 
 void TdsModule::loadCalibration() {
@@ -51,12 +59,15 @@ void TdsModule::loadCalibration() {
     }
 }
 
-void TdsModule::saveCalibration() const {
+bool TdsModule::saveCalibration() const {
     Preferences prefs;
-    if (prefs.begin(NVS_NAMESPACE, false)) {
-        prefs.putFloat("k_factor", kFactor_);
-        prefs.end();
+    if (!prefs.begin(NVS_NAMESPACE, false)) {
+        return false;
     }
+    prefs.putFloat("k_factor", kFactor_);
+    float verify = prefs.getFloat("k_factor", NAN);
+    prefs.end();
+    return !std::isnan(verify) && std::fabs(verify - kFactor_) < 0.002f;
 }
 
 bool TdsModule::begin() {
@@ -84,17 +95,27 @@ bool TdsModule::isHealthy() const {
     return hasValidReading_ && !std::isnan(tdsPpm_) && tdsPpm_ >= 0.0f;
 }
 
-float TdsModule::sampleAdcMillivolts() const {
-    uint32_t samples[SAMPLE_COUNT];
-    for (size_t i = 0; i < SAMPLE_COUNT; ++i) {
-        samples[i] = analogReadMilliVolts(pin_);
-        delayMicroseconds(500);
+float TdsModule::sampleAdcMillivolts(size_t sampleCount, size_t trimCount) const {
+    if (sampleCount == 0) {
+        return 0.0f;
     }
-    std::sort(samples, samples + SAMPLE_COUNT);
+    if (sampleCount > MAX_SAMPLES) {
+        sampleCount = MAX_SAMPLES;
+    }
+    if (trimCount * 2 >= sampleCount) {
+        trimCount = 0;
+    }
+
+    uint32_t samples[MAX_SAMPLES];
+    for (size_t i = 0; i < sampleCount; ++i) {
+        samples[i] = analogReadMilliVolts(pin_);
+        delayMicroseconds(600);
+    }
+    std::sort(samples, samples + sampleCount);
 
     uint32_t sum = 0;
     size_t count = 0;
-    for (size_t i = TRIM_COUNT; i < SAMPLE_COUNT - TRIM_COUNT; ++i) {
+    for (size_t i = trimCount; i < sampleCount - trimCount; ++i) {
         sum += samples[i];
         ++count;
     }
@@ -118,7 +139,7 @@ bool TdsModule::performRead() {
     lastAttemptMs_ = millis();
     ++totalReads_;
 
-    float mv = sampleAdcMillivolts();
+    float mv = sampleAdcMillivolts(21, 4);
     voltage_ = mv / 1000.0f;
 
     float rawTds = computeRawTdsPpm(voltage_);
@@ -137,7 +158,20 @@ bool TdsModule::calibratePpm(float referencePpm) {
     if (referencePpm < 50.0f || referencePpm > 5000.0f) {
         return false;
     }
-    performRead();
+
+    // Ambil 5 burst (masing-masing 21 sampel trimmed-mean = 105 sampel total, ~450ms)
+    // lalu buang nilai terendah & tertinggi untuk hasil kalibrasi jauh lebih stabil.
+    float bursts[CAL_BURSTS];
+    for (size_t b = 0; b < CAL_BURSTS; ++b) {
+        bursts[b] = sampleAdcMillivolts(21, 4);
+        if (b + 1 < CAL_BURSTS) {
+            delay(80);
+        }
+    }
+    std::sort(bursts, bursts + CAL_BURSTS);
+
+    float mvAvg = (bursts[1] + bursts[2] + bursts[3]) / 3.0f;
+    voltage_ = mvAvg / 1000.0f;
 
     float rawTds = computeRawTdsPpm(voltage_);
     if (rawTds < 10.0f) {
@@ -152,10 +186,17 @@ bool TdsModule::calibratePpm(float referencePpm) {
         return false;
     }
 
+    float prevK = kFactor_;
     kFactor_ = newK;
-    saveCalibration();
+    if (!saveCalibration()) {
+        kFactor_ = prevK;
+        Serial.println("[TDS] Kalibrasi gagal: verifikasi simpan NVS tidak cocok.");
+        return false;
+    }
+
     performRead();
-    Serial.printf("[TDS] Kalibrasi %.0f ppm -> k_factor = %.3f\n", referencePpm, kFactor_);
+    Serial.printf("[TDS] Kalibrasi %.0f ppm -> k_factor = %.3f (temp=%.1fC, src=%s)\n",
+                  referencePpm, kFactor_, tempC_, usingLiveTemp_ ? "ds18b20" : "default");
     return true;
 }
 
@@ -223,7 +264,8 @@ void TdsModule::toJson(JsonObject obj) const {
 
     JsonObject cal = obj["calibration"].to<JsonObject>();
     cal["k_factor"] = round3(kFactor_);
-    cal["temp_c"] = tempC_;
+    cal["temp_c"] = round1(tempC_);
+    cal["temp_source"] = usingLiveTemp_ ? "ds18b20" : "default";
 }
 
 void TdsModule::formatLcdLines(String& line1, String& line2) const {
